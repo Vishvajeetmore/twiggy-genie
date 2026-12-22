@@ -7,3 +7,4 @@ mcp==1.9.4
 pydantic==2.11.7
 pytest==8.4.0
 httpx==0.28.1
+argon2-cffi==25.1.0

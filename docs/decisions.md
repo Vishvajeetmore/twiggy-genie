@@ -7,3 +7,5 @@
 - Initial Alembic migration uses a frozen PostgreSQL SQL file, so later model edits cannot alter it. Integration tests migrate a disposable schema and ingest twice.
 - npm audit found a critical Vite 6.3.5 development-server advisory. Pin raised to 6.4.6; recheck after install.
 - AI assistance: implementation generated with Codex. Owner should inspect models, migration, loader and security invariants before committing.
+- T002: per-user database row locks serialize cart changes and placement. One cart per restaurant avoids split orders. Order confirmation is a single-use hashed random token bound to cart version, but the future agent must separately verify conversational consent. High-value orders require an additional explicit request flag.
+- T002: the dataset has no user geocoordinates, so ETA derives a city center from its restaurant locations and assumes 15 km/h plus five minutes. Opening hours use Asia/Kolkata. These assumptions should be revisited when precise addresses are available.

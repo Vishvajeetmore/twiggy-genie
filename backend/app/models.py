@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -16,6 +16,10 @@ class User(Base):
     diet: Mapped[str] = mapped_column(String(16), default="nonveg")
     allergens: Mapped[list] = mapped_column(JSON, default=list)
     default_budget: Mapped[int | None] = mapped_column(Integer)
+    __table_args__ = (
+        CheckConstraint("diet IN ('veg','jain','eggetarian','nonveg')", name="ck_user_diet"),
+        CheckConstraint("default_budget IS NULL OR default_budget > 0", name="ck_user_budget"),
+    )
 
 
 class AuthToken(Base):
@@ -62,7 +66,12 @@ class Cart(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(16), default="active")
-    __table_args__ = (Index("ix_one_active_cart_per_user", "user_id", unique=True, postgresql_where=(status == "active")),)
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_cart_id_user"),
+        CheckConstraint("version > 0", name="ck_cart_version"),
+        CheckConstraint("status IN ('active','ordered')", name="ck_cart_status"),
+        Index("ix_one_active_cart_per_user", "user_id", unique=True, postgresql_where=(status == "active")),
+    )
 
 
 class CartItem(Base):
@@ -71,7 +80,7 @@ class CartItem(Base):
     cart_id: Mapped[int] = mapped_column(ForeignKey("carts.id"), index=True)
     dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
     quantity: Mapped[int] = mapped_column(Integer)
-    __table_args__ = (UniqueConstraint("cart_id", "dish_id"),)
+    __table_args__ = (UniqueConstraint("cart_id", "dish_id"), CheckConstraint("quantity BETWEEN 1 AND 20", name="ck_cart_item_quantity"))
 
 
 class Order(Base):
@@ -82,6 +91,10 @@ class Order(Base):
     status: Mapped[str] = mapped_column(String(32), default="PLACED")
     total: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (
+        ForeignKeyConstraint(["cart_id", "user_id"], ["carts.id", "carts.user_id"], name="fk_order_cart_owner"),
+        CheckConstraint("total >= 0", name="ck_order_total"),
+    )
 
 
 class OrderItem(Base):
@@ -91,6 +104,7 @@ class OrderItem(Base):
     dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
     quantity: Mapped[int] = mapped_column(Integer)
     unit_price: Mapped[int] = mapped_column(Integer)
+    __table_args__ = (CheckConstraint("quantity > 0 AND unit_price >= 0", name="ck_order_item_values"),)
 
 
 class OrderConfirmation(Base):
@@ -101,3 +115,8 @@ class OrderConfirmation(Base):
     cart_version: Mapped[int] = mapped_column(Integer)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        ForeignKeyConstraint(["cart_id", "user_id"], ["carts.id", "carts.user_id"], name="fk_confirmation_cart_owner"),
+        CheckConstraint("cart_version > 0", name="ck_confirmation_cart_version"),
+        Index("ix_confirmation_cart_version", "cart_id", "cart_version"),
+    )

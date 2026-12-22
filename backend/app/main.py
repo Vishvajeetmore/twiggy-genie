@@ -1,8 +1,109 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header
+from sqlalchemy.orm import Session
 
-app = FastAPI(title="Twiggy Genie")
+from . import auth, commerce
+from .schemas import CartAdd, CartReplace, CartResponse, CartUpdate, EvalProfile, Login, LogoutResponse, MenuResponse, OrderResponse, PlaceOrder, PreviewResponse, Profile, ProfileResponse, RestaurantResponse, RestaurantSearch, Signup, TokenResponse
+
+app = FastAPI(title="Twiggy Genie", version="0.2.0")
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/api/auth/signup", response_model=TokenResponse)
+def signup(body: Signup, session: Session = Depends(auth.session_scope)):
+    return {"token": auth.signup(session, body)}
+
+
+@app.post("/api/auth/login", response_model=TokenResponse)
+def login(body: Login, session: Session = Depends(auth.session_scope)):
+    return {"token": auth.login(session, body)}
+
+
+@app.post("/api/eval/token", response_model=TokenResponse)
+def eval_token(body: EvalProfile, session: Session = Depends(auth.session_scope)):
+    return {"token": auth.eval_token(session, body)}
+
+
+@app.post("/api/auth/logout", response_model=LogoutResponse)
+def logout(authorization: str = Header(), user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    auth.revoke(session, authorization)
+    return {"revoked": True}
+
+
+@app.get("/api/profile", response_model=ProfileResponse)
+def profile(user=Depends(auth.current_user)):
+    return {"id": user.id, "email": user.email, "city": user.city, "address": user.address,
+            "diet": user.diet, "allergens": user.allergens, "budget": user.default_budget}
+
+
+@app.put("/api/profile", response_model=ProfileResponse)
+def update_profile(body: Profile, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    commerce.lock_user(session, user)
+    user.city = auth.check_city(session, body.city)
+    user.address = body.address
+    user.diet = body.diet
+    user.allergens = body.allergens
+    user.default_budget = body.budget
+    cart = commerce.active_cart(session, user)
+    if cart:
+        cart.version += 1
+    session.commit()
+    return profile(user)
+
+
+@app.get("/api/restaurants", response_model=list[RestaurantResponse])
+def restaurants(filters: RestaurantSearch = Depends(), user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.search_restaurants(session, user, **filters.model_dump())
+
+
+@app.get("/api/restaurants/{restaurant_id}/menu", response_model=MenuResponse)
+def menu(restaurant_id: str, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.menu(session, user, restaurant_id)
+
+
+@app.get("/api/cart", response_model=CartResponse)
+def view_cart(user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.cart_data(session, user)
+
+
+@app.post("/api/cart/items", response_model=CartResponse)
+def add_to_cart(body: CartAdd, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.mutate(session, user, "add", body.dish_id, body.quantity)
+
+
+@app.patch("/api/cart/items/{dish_id}", response_model=CartResponse)
+def update_quantity(dish_id: str, body: CartUpdate, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.mutate(session, user, "update", dish_id, body.quantity)
+
+
+@app.delete("/api/cart/items/{dish_id}", response_model=CartResponse)
+def remove_item(dish_id: str, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.mutate(session, user, "remove", dish_id)
+
+
+@app.put("/api/cart/items/{dish_id}", response_model=CartResponse)
+def replace_item(dish_id: str, body: CartReplace, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.mutate(session, user, "replace", dish_id, body.quantity, body.dish_id)
+
+
+@app.post("/api/orders/preview", response_model=PreviewResponse)
+def preview_order(user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.preview(session, user)
+
+
+@app.post("/api/orders", response_model=OrderResponse)
+def place_order(body: PlaceOrder, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.place(session, user, body.confirmation_id, body.confirm_high_value)
+
+
+@app.get("/api/orders/{order_id}", response_model=OrderResponse)
+def track_order(order_id: int, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.track(session, user, order_id)
+
+
+@app.post("/api/orders/{order_id}/cancel", response_model=OrderResponse)
+def cancel_order(order_id: int, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.cancel(session, user, order_id)
