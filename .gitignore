@@ -1,0 +1,17 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.pyc
+*.egg-info/
+.coverage
+htmlcov/
+.vite/
+*.key
+*.pem
+data/twiggy-dataset.zip
+data/twiggy_genie_v1/
