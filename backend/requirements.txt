@@ -3,7 +3,7 @@ uvicorn==0.34.2
 SQLAlchemy==2.0.41
 alembic==1.16.1
 psycopg[binary]==3.2.9
-mcp==1.9.4
+mcp==1.30.0
 pydantic==2.11.7
 pytest==8.4.0
 httpx==0.28.1

@@ -1,10 +1,20 @@
-from fastapi import Depends, FastAPI, Header
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Header, Request
 from sqlalchemy.orm import Session
 
-from . import auth, commerce
+from . import auth, commerce, rate_limit
+from .mcp_server import McpAuthMiddleware, mcp
 from .schemas import CartAdd, CartReplace, CartResponse, CartUpdate, EvalProfile, Login, LogoutResponse, MenuResponse, OrderResponse, PlaceOrder, PreviewResponse, Profile, ProfileResponse, RestaurantResponse, RestaurantSearch, Signup, TokenResponse
 
-app = FastAPI(title="Twiggy Genie", version="0.2.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    async with mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Twiggy Genie", version="0.3.0", lifespan=lifespan)
+app.add_middleware(McpAuthMiddleware)
 
 
 @app.get("/health")
@@ -23,7 +33,8 @@ def login(body: Login, session: Session = Depends(auth.session_scope)):
 
 
 @app.post("/api/eval/token", response_model=TokenResponse)
-def eval_token(body: EvalProfile, session: Session = Depends(auth.session_scope)):
+def eval_token(body: EvalProfile, request: Request, session: Session = Depends(auth.session_scope)):
+    rate_limit.check_eval_rate(request)
     return {"token": auth.eval_token(session, body)}
 
 
@@ -107,3 +118,6 @@ def track_order(order_id: int, user=Depends(auth.current_user), session: Session
 @app.post("/api/orders/{order_id}/cancel", response_model=OrderResponse)
 def cancel_order(order_id: int, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
     return commerce.cancel(session, user, order_id)
+
+
+app.mount("/", mcp.streamable_http_app())

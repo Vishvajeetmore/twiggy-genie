@@ -97,6 +97,10 @@ def eval_token(session: Session, body: EvalProfile):
 
 
 def current_user(authorization: str | None = Header(default=None), session: Session = Depends(session_scope)):
+    return authenticate_bearer(session, authorization)
+
+
+def authenticate_bearer(session: Session, authorization: str | None):
     if not authorization or not authorization.startswith("Bearer "):
         fail(401, "Bearer token required")
     raw = authorization[7:]

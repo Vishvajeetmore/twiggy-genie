@@ -39,8 +39,11 @@ def api():
         app.dependency_overrides[auth.session_scope] = dependency
         old_open = commerce.is_open
         commerce.is_open = lambda restaurant, at=None: bool(restaurant.is_open)
-        with TestClient(app) as client:
+        client = TestClient(app)
+        try:
             yield client, factory
+        finally:
+            client.close()
     finally:
         app.dependency_overrides.clear()
         ingest.SessionLocal = old_ingest

@@ -24,7 +24,7 @@ Download the official dataset with `.\.venv\Scripts\python -m scripts.download_d
 
 ## Status
 
-Implemented: health endpoint, relational schema and migrations, dataset loader, authentication, profile reads, restaurant search, menus, carts, simulated orders and frontend shell. Production MCP, agent and evaluations are future checkpoints.
+Implemented: health endpoint, relational schema and migrations, dataset loader, authentication, profile reads, restaurant search, menus, carts, simulated orders, authenticated MCP tools and frontend shell. The Genie agent and evaluations are future checkpoints. See [MCP client setup and tool contracts](docs/mcp.md).
 
 ## REST API
 
