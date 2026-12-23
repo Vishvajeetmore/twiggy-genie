@@ -101,6 +101,8 @@ class RestaurantResponse(StrictModel):
     description: str
     rating: float
     price_band: int
+    is_open: bool
+    open_hours: str
     min_price: int
     min_eta: int
 
@@ -151,3 +153,13 @@ class OrderResponse(StrictModel):
     status: str
     total: int
     created_at: str
+
+
+class ChatRequest(StrictModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class GenieConfirm(StrictModel):
+    confirmation_id: str = Field(min_length=20, max_length=256)
+    approved: Literal[True]
+    confirm_high_value: bool = False

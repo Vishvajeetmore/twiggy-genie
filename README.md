@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Competition prototype for ordering simulated food through an authenticated MCP server and an AI web app. TG-T002 adds authenticated REST commerce; production MCP and the agent are later checkpoints.
+Competition prototype for ordering simulated food through an authenticated MCP server and a Genie web app.
 
 ## Stack and setup
 
@@ -16,15 +16,21 @@ docker compose up -d db
 .\.venv\Scripts\python -m uvicorn backend.app.main:app --reload
 ```
 
-In another terminal: `cd frontend; npm install; npm run dev`. Production build: `npm run build`.
+In another terminal: `cd frontend; npm install; npm run dev`. Open `http://127.0.0.1:5173`. Production build: `npm run build`; FastAPI serves the built site at `http://127.0.0.1:8000`.
 
-`DATABASE_URL` selects PostgreSQL. `GROQ_API_KEY` is reserved for the future agent and is unused. The Docker database binds only to localhost port 54329. Change the local password before exposing it beyond localhost.
+`DATABASE_URL` selects PostgreSQL. Set `GROQ_API_KEY` in the server environment to enable Genie. The default Groq model is `openai/gpt-oss-20b`; `GROQ_MODEL` can select another model with tool calling. `MCP_INTERNAL_URL` defaults to the local application port for agent tool calls. Keep the key on the server. The Docker database binds only to localhost port 54329. Change the local password before exposing it beyond localhost.
+
+The backend reads `.env` from the project root on startup, without overriding existing environment variables. With a Groq key available, run `.\.venv\Scripts\python -m scripts.probe_groq` to check one genuine tool-call request. No key is configured in this checkout, so this check has not run. The website streams a clear configuration error until a key is supplied.
 
 Download the official dataset with `.\.venv\Scripts\python -m scripts.download_dataset` if `data/twiggy_genie_v1` is absent. Raw files are excluded from Git because redistribution permission is unclear.
 
 ## Status
 
-Implemented: health endpoint, relational schema and migrations, dataset loader, authentication, profile reads, restaurant search, menus, carts, simulated orders, authenticated MCP tools and frontend shell. The Genie agent and evaluations are future checkpoints. See [MCP client setup and tool contracts](docs/mcp.md).
+Implemented: health endpoint, relational schema and migrations, dataset loader, authentication, profile reads, restaurant search, menus, carts, simulated orders, authenticated MCP tools, a bounded Genie tool loop and a responsive website. Real LLM verification needs a Groq key. Full evaluation and deployment are future checkpoints. See [MCP client setup and tool contracts](docs/mcp.md).
+
+Genie streams text, tool activity, cart state and a server-created preview through `POST /api/genie/chat`. The LLM can search and edit carts through MCP; it cannot call preview or placement. The server sends the preview only to the website. The Confirm button calls `POST /api/genie/confirm` with an explicit approval field and the confirmation ID. The commerce service still checks the user, cart version, expiry, availability and budget. Orders above ₹2,000 require an additional checkbox. Conversational history is kept per user in memory for the current server process and is lost on restart.
+
+Run `.\.venv\Scripts\python -m pytest -q backend/tests` for backend tests and `.\.venv\Scripts\python -m scripts.browser_smoke` for the real desktop and mobile Edge workflow. The browser workflow creates and removes a disposable PostgreSQL schema and requires Microsoft Edge and `npm install` in `frontend/`.
 
 ## REST API
 

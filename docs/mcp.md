@@ -6,7 +6,7 @@ Every HTTP request, including initialization and tool discovery, is authenticate
 
 | Tool | Inputs | Output |
 |---|---|---|
-| `search_restaurants` | optional city, cuisine, diet, max_price, min_rating, max_eta | matching open restaurants with eligible dishes |
+| `search_restaurants` | optional city, cuisine, diet, max_price, min_rating, max_eta | matching restaurants with eligible dishes, including closed ones marked `is_open=false`; results include `open_hours` |
 | `get_menu` | restaurant_id | eligible menu and availability |
 | `add_to_cart` | dish_id, quantity (1–20) | versioned cart |
 | `view_cart` | none | versioned cart |

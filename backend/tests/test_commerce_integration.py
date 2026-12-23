@@ -1,5 +1,7 @@
 import concurrent.futures
 import uuid
+from datetime import datetime
+from types import SimpleNamespace
 
 import pytest
 from alembic import command
@@ -12,6 +14,8 @@ from backend.app import auth, commerce
 from backend.app.db import DATABASE_URL
 from backend.app.main import app
 from scripts import ingest
+
+actual_is_open = commerce.is_open
 
 
 @pytest.fixture(scope="module")
@@ -107,6 +111,32 @@ def test_search_menu_and_guardrails(api):
     with factory.begin() as session:
         session.execute(text("UPDATE restaurants SET is_open=true WHERE id='R001'"))
     assert client.post("/api/cart/items", headers=headers, json={"dish_id": "D0001", "quantity": 1}).status_code == 200
+
+
+def test_late_night_browsing_preserves_order_availability(api, monkeypatch):
+    client, _factory = api
+    monkeypatch.setattr(commerce, "is_open", actual_is_open)
+    headers = eval_user(client, budget=300)
+    monkeypatch.setattr(commerce, "now", lambda: datetime(2026, 12, 22, 23, 34, tzinfo=commerce.IST))
+    rows = client.get("/api/restaurants", headers=headers,
+                      params={"city": "Bengaluru", "diet": "veg", "max_price": 300}).json()
+    assert len(rows) == 18
+    assert all(not row["is_open"] and row["open_hours"] == "10:00-23:00" and row["min_price"] <= 300 for row in rows)
+    assert {"R013", "R091"}.isdisjoint(row["id"] for row in rows)
+    assert client.post("/api/cart/items", headers=headers, json={"dish_id": "D0004", "quantity": 1}).status_code == 409
+
+    monkeypatch.setattr(commerce, "now", lambda: datetime(2026, 12, 23, 12, 0, tzinfo=commerce.IST))
+    daytime = client.get("/api/restaurants", headers=headers,
+                         params={"city": "Bengaluru", "diet": "veg", "max_price": 300}).json()
+    assert len(daytime) == 18 and all(row["is_open"] for row in daytime)
+    assert client.post("/api/cart/items", headers=headers, json={"dish_id": "D0004", "quantity": 1}).status_code == 200
+
+
+def test_overnight_schedule_uses_ist():
+    restaurant = SimpleNamespace(is_open=True, open_hours="18:00-02:00")
+    for hour, expected in [(17, False), (18, True), (23, True), (1, True), (2, False)]:
+        at = datetime(2026, 12, 23, hour, 0, tzinfo=commerce.IST)
+        assert actual_is_open(restaurant, at) is expected
 
 
 def test_cart_confirmation_order_and_isolation(api):

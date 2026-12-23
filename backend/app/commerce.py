@@ -89,7 +89,7 @@ def search_restaurants(session: Session, user: User, *, city=None, cuisine=None,
         query = query.where(Restaurant.rating >= min_rating)
     result = []
     for restaurant in session.scalars(query.order_by(Restaurant.id)):
-        if not is_open(restaurant) or restaurant.city != user.city:
+        if restaurant.city != user.city or not restaurant.is_open:
             continue
         choices = [dish for dish in session.scalars(select(Dish).where(Dish.restaurant_id == restaurant.id))
                    if allowed(dish, user, diet) and (max_price is None or dish.price <= max_price)
@@ -98,8 +98,10 @@ def search_restaurants(session: Session, user: User, *, city=None, cuisine=None,
             result.append({"id": restaurant.id, "name": restaurant.name, "city": restaurant.city,
                            "cuisine": restaurant.cuisine, "description": restaurant.description,
                            "rating": float(restaurant.rating), "price_band": restaurant.price_band,
+                             "is_open": is_open(restaurant), "open_hours": restaurant.open_hours,
                            "min_price": min(d.price for d in choices),
                            "min_eta": min(eta_minutes(session, user, restaurant, d) for d in choices)})
+    result.sort(key=lambda row: (not row["is_open"], row["id"]))
     return result
 
 

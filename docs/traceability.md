@@ -11,4 +11,6 @@
 | Commerce and guardrails | `backend/app/commerce.py`, migration 0002 | isolated PostgreSQL API tests |
 | Production MCP authentication and 11 tools | `backend/app/mcp_server.py` | real HTTP SDK client, isolated DB tests |
 | Eval token abuse protection | `backend/app/rate_limit.py` | 429 contract test |
-| Agent, UI, evals | T004–T005 | future end-to-end tests |
+| Genie tool loop and consent | `backend/app/genie.py`, `/api/genie/*` | mocked provider tests with PostgreSQL |
+| Website | `frontend/src/`, `scripts/browser_smoke.py` | Edge desktop and mobile workflow |
+| Real LLM and evaluations | T004 key check, T005 evaluation | blocked without configured provider key |

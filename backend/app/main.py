@@ -1,11 +1,14 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, Request
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
+from starlette.staticfiles import StaticFiles
 
-from . import auth, commerce, rate_limit
+from . import auth, commerce, genie, rate_limit
 from .mcp_server import McpAuthMiddleware, mcp
-from .schemas import CartAdd, CartReplace, CartResponse, CartUpdate, EvalProfile, Login, LogoutResponse, MenuResponse, OrderResponse, PlaceOrder, PreviewResponse, Profile, ProfileResponse, RestaurantResponse, RestaurantSearch, Signup, TokenResponse
+from .schemas import CartAdd, CartReplace, CartResponse, CartUpdate, ChatRequest, EvalProfile, GenieConfirm, Login, LogoutResponse, MenuResponse, OrderResponse, PlaceOrder, PreviewResponse, Profile, ProfileResponse, RestaurantResponse, RestaurantSearch, Signup, TokenResponse
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -118,6 +121,35 @@ def track_order(order_id: int, user=Depends(auth.current_user), session: Session
 @app.post("/api/orders/{order_id}/cancel", response_model=OrderResponse)
 def cancel_order(order_id: int, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
     return commerce.cancel(session, user, order_id)
+
+
+@app.post("/api/genie/chat")
+def genie_chat(body: ChatRequest, authorization: str = Header(), user=Depends(auth.current_user)):
+    profile_data = {"city": user.city, "diet": user.diet, "allergens": user.allergens, "budget": user.default_budget}
+    return StreamingResponse(genie.stream_chat(user.id, profile_data, authorization[7:], body.message.strip()),
+                             media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/genie/history")
+def genie_history(user=Depends(auth.current_user)):
+    return {"messages": genie.history_for(user.id)}
+
+
+@app.post("/api/genie/confirm", response_model=OrderResponse)
+def genie_confirm(body: GenieConfirm, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    return commerce.place(session, user, body.confirmation_id, body.confirm_high_value)
+
+
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets", check_dir=False), name="assets")
+
+
+@app.get("/")
+def website():
+    index = FRONTEND_DIST / "index.html"
+    if index.exists():
+        return FileResponse(index)
+    return {"detail": "Build the frontend with npm run build"}
 
 
 app.mount("/", mcp.streamable_http_app())
