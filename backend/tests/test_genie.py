@@ -143,10 +143,12 @@ def test_mocked_natural_language_order_and_consent(setup):
     uid, raw, profile = account(factory)
     events = run_chat(uid, profile, raw, "Find spicy vegetarian food under 400, no peanuts and add a suitable dish")
     assert any(e["type"] == "text" for e in events)
-    assert [e["name"] for e in events if e["type"] == "tool"] == ["search_restaurants", "get_menu", "add_to_cart"]
+    names = [e["name"] for e in events if e["type"] == "tool"]
+    assert names[0] == "search_restaurants" and names[-1] == "add_to_cart" and "get_menu" in names
     preview = next(e["preview"] for e in events if e["type"] == "preview")
     assert preview["total"] == 343
     assert all(raw not in json.dumps(messages) and preview["confirmation_id"] not in json.dumps(messages) for messages, _ in calls)
+    assert any(entry.get("name") == "get_menu" for entry in calls[1][0] if entry.get("role") == "tool")
     headers = {"Authorization": "Bearer " + raw}
     assert client.post("/api/genie/confirm", headers=headers, json={"confirmation_id": preview["confirmation_id"]}).status_code == 422
     placed = client.post("/api/genie/confirm", headers=headers, json={"confirmation_id": preview["confirmation_id"], "approved": True})
