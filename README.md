@@ -2,6 +2,8 @@
 
 Competition prototype for ordering simulated food through an authenticated MCP server and a Genie web app.
 
+Free public deployment preparation and owner setup: [docs/deployment.md](docs/deployment.md).
+
 ## Stack and setup
 
 Python 3.13, FastAPI, SQLAlchemy, Alembic, PostgreSQL, official MCP Python SDK, React, TypeScript, Vite.

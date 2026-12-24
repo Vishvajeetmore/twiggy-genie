@@ -4,12 +4,18 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
+from backend.app.db import psycopg_url
 
 
 def test_health():
     response = TestClient(app).get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_neon_url_uses_installed_driver():
+    assert psycopg_url("postgresql://user@host/db?sslmode=require") == "postgresql+psycopg://user@host/db?sslmode=require"
+    assert psycopg_url("postgresql+psycopg://user@host/db") == "postgresql+psycopg://user@host/db"
 
 
 def test_source_identifiers():
