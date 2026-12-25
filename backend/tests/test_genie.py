@@ -145,7 +145,10 @@ def test_mocked_natural_language_order_and_consent(setup):
     assert any(e["type"] == "text" for e in events)
     names = [e["name"] for e in events if e["type"] == "tool"]
     assert names[0] == "search_restaurants" and names[-1] == "add_to_cart" and "get_menu" in names
-    preview = next(e["preview"] for e in events if e["type"] == "preview")
+    assert not any(e["type"] == "preview" for e in events)
+    checkout = run_chat(uid, profile, raw, "I want to place my order")
+    assert any(e["type"] == "text" and "Review your cart" in e["text"] for e in checkout)
+    preview = next(e["preview"] for e in checkout if e["type"] == "preview")
     assert preview["total"] == 343
     assert all(raw not in json.dumps(messages) and preview["confirmation_id"] not in json.dumps(messages) for messages, _ in calls)
     assert any(entry.get("name") == "get_menu" for entry in calls[1][0] if entry.get("role") == "tool")
@@ -164,14 +167,17 @@ def test_mocked_multiturn_edit_and_stale_preview(setup):
                            [tool("replace_cart_item", {"old_dish_id": "D0001", "new_dish_id": "D0005", "quantity": 2})], [answer("Swapped it.")]])
     uid, raw, profile = account(factory)
     first = run_chat(uid, profile, raw, "Add dosa")
-    old = next(e["preview"]["confirmation_id"] for e in first if e["type"] == "preview")
+    assert not any(e["type"] == "preview" for e in first)
+    old = next(e["preview"]["confirmation_id"] for e in run_chat(uid, profile, raw, "Review my order") if e["type"] == "preview")
     second = run_chat(uid, profile, raw, "Make it two")
+    assert not any(e["type"] == "preview" for e in second)
     assert next(e["cart"]["items"][0]["quantity"] for e in second if e["type"] == "cart") == 2
     third = run_chat(uid, profile, raw, "Swap for idli")
+    assert not any(e["type"] == "preview" for e in third)
     assert next(e["cart"]["items"][0]["dish_id"] for e in third if e["type"] == "cart") == "D0005"
     headers = {"Authorization": "Bearer " + raw}
     assert client.post("/api/genie/confirm", headers=headers, json={"confirmation_id": old, "approved": True}).status_code == 409
-    assert len(genie.history_for(uid)) == 6
+    assert len(genie.history_for(uid)) == 8
 
 
 def test_mocked_clarification_guardrails_and_isolation(setup):
@@ -223,7 +229,8 @@ def test_mocked_injection_high_value_and_provider_errors(setup):
     assert any(e["type"] == "tool_result" and "not permitted" in e["result"].get("error", "") for e in injected)
     uid, raw, profile = account(factory)
     events = run_chat(uid, profile, raw, "Add six dosas")
-    preview = next(e["preview"] for e in events if e["type"] == "preview")
+    assert not any(e["type"] == "preview" for e in events)
+    preview = next(e["preview"] for e in run_chat(uid, profile, raw, "Check out") if e["type"] == "preview")
     assert preview["requires_high_value_confirmation"]
     headers = {"Authorization": "Bearer " + raw}
     body = {"confirmation_id": preview["confirmation_id"], "approved": True}
@@ -254,3 +261,38 @@ def test_mocked_injection_high_value_and_provider_errors(setup):
     monkeypatch.setattr(genie, "provider_stream", timed_out)
     failure = run_chat(uid, profile, raw, "Find dessert")
     assert failure[-1]["type"] == "error" and "in time" in failure[-1]["message"]
+
+
+def test_order_status_uses_owned_order_and_existing_mcp_tool(setup):
+    factory, client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    uid, raw, profile = account(factory)
+    other_id, other_raw, other_profile = account(factory)
+    owner = {"Authorization": "Bearer " + raw}
+    assert "don't have an order" in next(e["text"] for e in run_chat(uid, profile, raw, "Where is my order?") if e["type"] == "text")
+    client.post("/api/cart/items", headers=owner, json={"dish_id": "D0001", "quantity": 1})
+    confirmation = client.post("/api/orders/preview", headers=owner).json()["confirmation_id"]
+    order = client.post("/api/orders", headers=owner, json={"confirmation_id": confirmation}).json()
+    events = run_chat(uid, profile, raw, "Where is my order?")
+    assert any(e["type"] == "tool" and e["name"] == "track_order" and e["arguments"] == {"order_id": order["id"]} for e in events)
+    assert any(e["type"] == "text" and f"Order #{order['id']}" in e["text"] for e in events)
+    foreign = run_chat(other_id, other_profile, other_raw, f"Track order #{order['id']}")
+    assert any(e["type"] == "tool_result" and "error" in e["result"] for e in foreign)
+    assert any(e["type"] == "text" and "couldn't find" in e["text"] for e in foreign)
+    explicit = run_chat(uid, profile, raw, f"Track order #{order['id']}")
+    assert any(e["type"] == "tool" and e["arguments"] == {"order_id": order["id"]} for e in explicit)
+    client.post("/api/cart/items", headers=owner, json={"dish_id": "D0001", "quantity": 1})
+    confirmation = client.post("/api/orders/preview", headers=owner).json()["confirmation_id"]
+    client.post("/api/orders", headers=owner, json={"confirmation_id": confirmation})
+    ambiguous = run_chat(uid, profile, raw, "Where is my order?")
+    assert any(e["type"] == "text" and "Which order number" in e["text"] for e in ambiguous)
+    assert not any(e["type"] == "tool" for e in ambiguous)
+
+
+def test_checkout_without_cart_explains_instead_of_empty_reply(setup):
+    factory, _client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    uid, raw, profile = account(factory)
+    events = run_chat(uid, profile, raw, "I want to place my order")
+    assert any(e["type"] == "text" and "cart is empty" in e["text"] for e in events)
+    assert not any(e["type"] == "preview" for e in events)

@@ -266,6 +266,16 @@ def track(session: Session, user: User, order_id: int):
     return order_data(order)
 
 
+def relevant_order_ids(session: Session, user: User):
+    """Return this user's active order IDs and most recent order ID."""
+    orders = session.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.id.desc())).all()
+    for order in orders:
+        refresh_status(session, order)
+    session.commit()
+    active = [order.id for order in orders if order.status not in ("CANCELLED", "DELIVERED")]
+    return active, (orders[0].id if orders else None)
+
+
 def cancel(session: Session, user: User, order_id: int):
     lock_user(session, user)
     order = session.scalar(select(Order).where(Order.id == order_id, Order.user_id == user.id).with_for_update())

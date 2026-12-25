@@ -17,6 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.app import auth, commerce
 from backend.app import rate_limit
+from backend.app.mcp_server import mcp
 from backend.app.db import DATABASE_URL
 from backend.app.main import app
 from scripts import ingest
@@ -92,9 +93,22 @@ def test_mcp_authenticated_journey(database, monkeypatch):
         async with httpx.AsyncClient(base_url=base, follow_redirects=False) as http:
             assert (await http.post("/mcp", json={})).status_code == 401
             bearer = await token(http)
+            another = await token(http)
+            assert bearer != another
+            first_profile = (await http.get("/api/profile", headers={"Authorization": "Bearer " + bearer})).json()
+            second_profile = (await http.get("/api/profile", headers={"Authorization": "Bearer " + another})).json()
+            assert first_profile["id"] != second_profile["id"]
             assert (await http.post("/mcp", headers={"Authorization": "Bearer " + bearer}, json={})).status_code != 307
+            public_host = "twiggy-genie-qzoc.onrender.com"
+            security = mcp.settings.transport_security
+            monkeypatch.setattr(security, "allowed_hosts", [*security.allowed_hosts, public_host])
+            assert (await http.post("/mcp", headers={"Authorization": "Bearer " + bearer,
+                                                     "Host": public_host}, json={})).status_code not in (307, 421)
             assert (await http.post("/mcp", headers={"Authorization": "Bearer " + bearer, "Host": "attacker.example"}, json={})).status_code == 421
             assert (await http.post("/mcp", headers={"Authorization": "Bearer " + bearer, "Origin": "https://attacker.example"}, json={})).status_code == 403
+            monkeypatch.setattr(security, "allowed_origins", [*security.allowed_origins, "https://" + public_host])
+            assert (await http.post("/mcp", headers={"Authorization": "Bearer " + bearer,
+                                                     "Host": public_host, "Origin": "https://" + public_host}, json={})).status_code != 403
             async with connect(base, bearer) as (read, write, _):
                 async with ClientSession(read, write) as client:
                     await client.initialize()

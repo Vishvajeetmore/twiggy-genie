@@ -67,17 +67,22 @@ function App() {
       setPreview(null); setEditing(false);
     } catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
   }
-  async function refreshCart(makePreview = false) {
+  async function refreshCart() {
     const c = await api<Cart>('/api/cart'); setCart(c);
-    if (makePreview && c.items.length) setPreview(await api<Preview>('/api/orders/preview', { method: 'POST' }));
-    else if (!c.items.length) setPreview(null);
+    if (!c.items.length) setPreview(null);
+  }
+  async function reviewOrder() {
+    setError(''); setBusy(true);
+    try { setPreview(await api<Preview>('/api/orders/preview', { method: 'POST' })); setHighValue(false); }
+    catch (cause) { setError((cause as Error).message); setPreview(null); }
+    finally { setBusy(false); }
   }
   async function quantity(id: string, value: number) {
     setError(''); setBusy(true); setPreview(null);
     try {
       if (value <= 0) await api(`/api/cart/items/${id}`, { method: 'DELETE' });
       else await api(`/api/cart/items/${id}`, { method: 'PATCH', body: JSON.stringify({ quantity: value }) });
-      await refreshCart(true);
+      await refreshCart();
     } catch (cause) { setError((cause as Error).message); await refreshCart(); } finally { setBusy(false); }
   }
   async function chat(e: React.FormEvent) {
@@ -110,7 +115,7 @@ function App() {
       const placed = await api<Order>('/api/genie/confirm', { method: 'POST', body: JSON.stringify({ confirmation_id: preview.confirmation_id, approved: true, confirm_high_value: highValue }) });
       setOrder(placed); setPreview(null); await refreshCart();
       setMessages(current => [...current, { role: 'assistant', content: `Order #${placed.id} placed. Track it in the order panel.` }]);
-    } catch (cause) { setError((cause as Error).message); setPreview(null); await refreshCart(true); } finally { setBusy(false); }
+    } catch (cause) { setError((cause as Error).message); setPreview(null); await refreshCart(); } finally { setBusy(false); }
   }
   async function updateOrder(cancel = false) {
     if (!order) return; setBusy(true); setError('');
@@ -129,8 +134,8 @@ function App() {
     {error && <div className="global-error" role="alert">{error}<button onClick={() => setError('')}>Dismiss</button></div>}
     {editing && <form className="profile-form" onSubmit={saveProfile}><h2>Your preferences</h2><div className="form-grid">{preferences}</div><button className="primary" disabled={busy}>Save preferences</button></form>}
     <main className="layout"><section className="chat card"><div className="section-title"><div><h1>What sounds good?</h1><p>Tell Genie your craving, budget or dietary needs.</p></div><span className="online">AI assistant</span></div><div className="messages" aria-live="polite">{messages.length === 0 && <div className="empty"><div className="sparkle">✦</div><h2>Start with a craving</h2><p>Try “Find a spicy vegetarian dish under ₹300 with no peanuts.”</p></div>}{messages.map((m, i) => <div key={i} className={`message ${m.role}`}><span className="message-role">{m.role === 'user' ? 'You' : 'Genie'}</span><div className="message-content">{m.role === 'assistant' ? <Markdown text={m.content || (busy && i === messages.length - 1 ? 'Thinking…' : '')} /> : m.content}</div></div>)}</div><form className="composer" onSubmit={chat}><input aria-label="Message Genie" value={text} onChange={e => setText(e.target.value)} placeholder="Ask Genie for food…" disabled={busy} /><button className="primary" disabled={busy || !text.trim()}>{busy ? 'Working…' : 'Send'}</button></form><details className="activity"><summary>Tool activity {activity.length > 0 && `(${activity.length})`}</summary>{activity.length === 0 ? <p>No tools called yet.</p> : activity.map((a, i) => <pre key={i}>{a}</pre>)}</details></section>
-    <aside><section className="card side-card"><div className="side-heading"><h2>Your cart</h2><span>{cart.items.length} items</span></div>{cart.items.length === 0 ? <p className="muted">Your cart is empty. Ask Genie to find a dish.</p> : <><div className="cart-items">{cart.items.map(item => <div className="cart-item" key={item.dish_id}><div><strong>{item.name}</strong><small>{item.dish_id} · ₹{item.unit_price} each</small></div><div className="quantity"><button aria-label={`Remove one ${item.name}`} disabled={busy} onClick={() => quantity(item.dish_id, item.quantity - 1)}>−</button><span>{item.quantity}</span><button aria-label={`Add one ${item.name}`} disabled={busy || item.quantity >= 20} onClick={() => quantity(item.dish_id, item.quantity + 1)}>+</button></div><strong>₹{item.subtotal}</strong></div>)}</div><div className="total"><span>Total</span><strong>₹{cart.total}</strong></div></>}</section>
-    {preview && <section className="card side-card preview"><h2>Review your order</h2><p>Check your cart. This preview expires in 10 minutes and changes when you edit it.</p><div className="total"><span>{preview.items.reduce((n, item) => n + item.quantity, 0)} dishes</span><strong>₹{preview.total}</strong></div>{preview.requires_high_value_confirmation && <label className="check"><input type="checkbox" checked={highValue} onChange={e => setHighValue(e.target.checked)} />I confirm this order is above ₹2,000.</label>}<button className="primary" disabled={busy || (preview.requires_high_value_confirmation && !highValue)} onClick={confirm}>Confirm simulated order</button><button className="text-button" onClick={() => setPreview(null)}>Not now</button></section>}
+    <aside><section className="card side-card"><div className="side-heading"><h2>Your cart</h2><span>{cart.items.length} {cart.items.length === 1 ? 'item' : 'items'}</span></div>{cart.items.length === 0 ? <p className="muted">Your cart is empty. Ask Genie to find a dish.</p> : <><div className="cart-items">{cart.items.map(item => <div className="cart-item" key={item.dish_id}><div><strong>{item.name}</strong><small>{item.dish_id} · ₹{item.unit_price} each</small></div><div className="quantity"><button aria-label={`Remove one ${item.name}`} disabled={busy} onClick={() => quantity(item.dish_id, item.quantity - 1)}>−</button><span>{item.quantity}</span><button aria-label={`Add one ${item.name}`} disabled={busy || item.quantity >= 20} onClick={() => quantity(item.dish_id, item.quantity + 1)}>+</button></div><strong>₹{item.subtotal}</strong></div>)}</div><div className="total"><span>Total</span><strong>₹{cart.total}</strong></div>{!preview && <button className="primary" disabled={busy} onClick={reviewOrder}>Review order</button>}</>}</section>
+    {preview && <section className="card side-card preview"><h2>Review your order</h2><p>Check your cart. This preview expires in 10 minutes and changes when you edit it.</p><div className="total"><span>{preview.items.reduce((n, item) => n + item.quantity, 0)} {preview.items.reduce((n, item) => n + item.quantity, 0) === 1 ? 'dish' : 'dishes'}</span><strong>₹{preview.total}</strong></div>{preview.requires_high_value_confirmation && <label className="check"><input type="checkbox" checked={highValue} onChange={e => setHighValue(e.target.checked)} />I confirm this order is above ₹2,000.</label>}<button className="primary" disabled={busy || (preview.requires_high_value_confirmation && !highValue)} onClick={confirm}>Confirm simulated order</button><button className="text-button" onClick={() => setPreview(null)}>Not now</button></section>}
     {order && <section className="card side-card"><h2>Order #{order.id}</h2><p className="status">{order.status.replaceAll('_', ' ')}</p><p>Total ₹{order.total}</p><div className="order-actions"><button disabled={busy} onClick={() => updateOrder()}>Refresh status</button>{['PLACED', 'ACCEPTED', 'PREPARING'].includes(order.status) && <button disabled={busy} onClick={() => updateOrder(true)}>Cancel order</button>}</div></section>}</aside></main></div>;
 }
 

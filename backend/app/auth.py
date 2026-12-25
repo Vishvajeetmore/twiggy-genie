@@ -7,10 +7,10 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
-from .db import SessionLocal
+from .db import SessionLocal, transient_disconnect
 from .models import AuthToken, Restaurant, User
 from .schemas import EvalProfile, Login, Signup
 
@@ -38,8 +38,24 @@ def normalize_email(email: str):
     return email
 
 
-def check_city(session: Session, city: str):
-    found = session.scalar(select(Restaurant.city).where(Restaurant.city.ilike(city.strip())).limit(1))
+def check_city(session: Session, city: str, retry_disconnect: bool = False):
+    query = select(Restaurant.city).where(Restaurant.city.ilike(city.strip())).limit(1)
+    try:
+        found = session.scalar(query)
+    except OperationalError as exc:
+        if not retry_disconnect or not transient_disconnect(exc):
+            raise
+        # Evaluation-token creation has not written anything yet. Discard the bad
+        # connection and retry this read once; never retry a transaction commit.
+        session.invalidate()
+        try:
+            found = session.scalar(query)
+        except OperationalError as retry_exc:
+            if not transient_disconnect(retry_exc):
+                raise
+            session.invalidate()
+            raise HTTPException(status_code=503, detail="Database temporarily unavailable",
+                                headers={"Retry-After": "5"}) from None
     if found is None:
         fail(422, "Unsupported city")
     return found
@@ -83,7 +99,7 @@ def login(session: Session, body: Login):
 
 
 def eval_token(session: Session, body: EvalProfile):
-    city = check_city(session, body.city)
+    city = check_city(session, body.city, retry_disconnect=True)
     allergens = [value.strip().lower() for value in body.allergens]
     if any(not value or len(value) > 50 for value in allergens):
         fail(422, "Invalid allergen")
