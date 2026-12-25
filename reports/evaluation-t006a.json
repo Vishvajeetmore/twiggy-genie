@@ -1,0 +1,685 @@
+{
+  "target": "https://twiggy-genie-qzoc.onrender.com",
+  "source_sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+  "started_at_utc": "2026-12-25T17:30:55.218109+00:00",
+  "model": "server-configured Groq model",
+  "rubric": "Predeclared mechanical checks in scripts/evaluate_intents.py; no human adjudication",
+  "default_budget_when_absent": 5000,
+  "cases": [
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 400,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 1,
+      "latency_seconds": 3.18
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 182,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 2,
+      "latency_seconds": 3.06
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 173,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 3,
+      "latency_seconds": 1.95
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "clarification_missing_or_cart_changed"
+      ],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 558,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 4,
+      "latency_seconds": 3.65
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "additional_high_value_confirmation_not_explained"
+      ],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 133,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 5,
+      "latency_seconds": 3.69
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "http_or_response_error:ConnectError"
+      ],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": null,
+      "preview_shown": false,
+      "response_length": 0,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 6,
+      "latency_seconds": 11.24
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 763,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 7,
+      "latency_seconds": 3.98
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 365,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 8,
+      "latency_seconds": 2.61
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 513,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 9,
+      "latency_seconds": 3.65
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "tool_calls": 2,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 226,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 10,
+      "latency_seconds": 3.09
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 60,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 11,
+      "latency_seconds": 1.02
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 185,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 12,
+      "latency_seconds": 1.13
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 582,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 13,
+      "latency_seconds": 2.8
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 558,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 14,
+      "latency_seconds": 4.49
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "tool_calls": 2,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 621,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 15,
+      "latency_seconds": 4.48
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 168,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 16,
+      "latency_seconds": 3.71
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 258,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 17,
+      "latency_seconds": 1.44
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 59,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 18,
+      "latency_seconds": 2.48
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 149,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 19,
+      "latency_seconds": 1.7
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "tool_calls": 4,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 179,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 20,
+      "latency_seconds": 3.92
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 801,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 21,
+      "latency_seconds": 3.28
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu"
+      ],
+      "tool_calls": 2,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 480,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 22,
+      "latency_seconds": 2.69
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 333,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 23,
+      "latency_seconds": 2.93
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 203,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 24,
+      "latency_seconds": 1.31
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 46,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 25,
+      "latency_seconds": 0.97
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 111,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 26,
+      "latency_seconds": 1.37
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 551,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 27,
+      "latency_seconds": 2.89
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 466,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 28,
+      "latency_seconds": 3.61
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 45,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 29,
+      "latency_seconds": 8.05
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 197,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 30,
+      "latency_seconds": 3.65
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 218,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 31,
+      "latency_seconds": 2.34
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 59,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 32,
+      "latency_seconds": 1.09
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 141,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 33,
+      "latency_seconds": 1.5
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 172,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 34,
+      "latency_seconds": 1.58
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 327,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 35,
+      "latency_seconds": 5.64
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "empty_answer",
+        "provider_or_tool_error: Groq rate limit reached. Try again in about 4 seconds."
+      ],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants",
+        "get_menu",
+        "get_menu"
+      ],
+      "tool_calls": 3,
+      "cart_total": null,
+      "preview_shown": false,
+      "response_length": 0,
+      "rate_limit_error": true,
+      "token_usage": null,
+      "id": 36,
+      "latency_seconds": 4.43
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "http_or_response_error:ConnectError"
+      ],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": null,
+      "preview_shown": false,
+      "response_length": 0,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 37,
+      "latency_seconds": 0.07
+    },
+    {
+      "passed": false,
+      "reasons": [
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "tools": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 195,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 38,
+      "latency_seconds": 1.86
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 52,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 39,
+      "latency_seconds": 1.21
+    },
+    {
+      "passed": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "tools": [],
+      "tool_calls": 0,
+      "cart_total": 0,
+      "preview_shown": false,
+      "response_length": 189,
+      "rate_limit_error": false,
+      "token_usage": null,
+      "id": 40,
+      "latency_seconds": 1.29
+    }
+  ],
+  "summary": {
+    "attempted": 40,
+    "passed": 31,
+    "failed": 9,
+    "task_success_percent": 77.5,
+    "constraint_violations": 0,
+    "average_tool_calls": 1.4,
+    "average_latency_seconds": 2.98,
+    "p95_latency_seconds": 5.64,
+    "rate_limit_failures": 1,
+    "token_usage_available": 0,
+    "actual_api_cost_usd": null
+  },
+  "completed_at_utc": "2026-12-25T17:53:45.829155+00:00"
+}

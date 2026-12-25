@@ -113,6 +113,13 @@ def place_order(body: PlaceOrder, user=Depends(auth.current_user), session: Sess
     return commerce.place(session, user, body.confirmation_id, body.confirm_high_value)
 
 
+@app.get("/api/orders/latest", response_model=OrderResponse | None)
+def latest_order(user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
+    active, latest = commerce.relevant_order_ids(session, user)
+    order_id = active[0] if active else latest
+    return commerce.track(session, user, order_id) if order_id is not None else None
+
+
 @app.get("/api/orders/{order_id}", response_model=OrderResponse)
 def track_order(order_id: int, user=Depends(auth.current_user), session: Session = Depends(auth.session_scope)):
     return commerce.track(session, user, order_id)

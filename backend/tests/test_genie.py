@@ -296,3 +296,27 @@ def test_checkout_without_cart_explains_instead_of_empty_reply(setup):
     events = run_chat(uid, profile, raw, "I want to place my order")
     assert any(e["type"] == "text" and "cart is empty" in e["text"] for e in events)
     assert not any(e["type"] == "preview" for e in events)
+
+
+def test_vague_request_and_empty_soy_safe_chinese_search(setup):
+    factory, client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    uid, raw, profile = account(factory, city="Delhi")
+    vague = run_chat(uid, profile, raw, "Something nice")
+    assert next(e["text"] for e in vague if e["type"] == "text") == "What cuisine or type of food would you like?"
+    assert not any(e["type"] == "tool" for e in vague)
+
+    scripted(monkeypatch, [[tool("search_restaurants", {"city": "Pune", "cuisine": "Chinese", "diet": "veg"})]])
+    soy_id, soy_raw, soy_profile = account(factory, city="Pune", allergens=["soy"], budget=400)
+    response = run_chat(soy_id, soy_profile, soy_raw, "Chinese food, I am allergic to soy")
+    assert any(e["type"] == "tool_result" and e["result"] == {"result": []} for e in response)
+    text_answer = "".join(e["text"] for e in response if e["type"] == "text")
+    assert "couldn't find Chinese dishes" in text_answer
+    assert "another cuisine in Pune" in text_answer
+    assert "keep those restrictions" in text_answer
+    assert not any(e["type"] in ("preview", "cart") for e in response)
+    assert client.get("/api/cart", headers={"Authorization": "Bearer " + soy_raw}).json()["items"] == []
+    soy_headers = {"Authorization": "Bearer " + soy_raw}
+    assert client.get("/api/restaurants/R011/menu", headers=soy_headers).json()["dishes"] == []
+    assert client.post("/api/cart/items", headers=soy_headers,
+                       json={"dish_id": "D0251", "quantity": 1}).status_code == 409

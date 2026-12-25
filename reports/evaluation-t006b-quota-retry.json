@@ -1,0 +1,282 @@
+{
+  "target": "https://twiggy-genie-qzoc.onrender.com",
+  "started_at_utc": "2026-12-25T18:22:59.270725+00:00",
+  "note": "One fresh-user attempt per original failed case. Separate from TG-T006A 31/40.",
+  "cases": [
+    {
+      "id": 37,
+      "passed_proxy": false,
+      "reasons": [
+        "empty_answer",
+        "provider_or_tool_error: Groq rate limit reached. Try again in about 864 seconds."
+      ],
+      "constraint_violations": [],
+      "answer": "",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Bengaluru",
+            "diet": "jain"
+          }
+        },
+        {
+          "name": "get_menu",
+          "arguments": {
+            "restaurant_id": "R001"
+          }
+        },
+        {
+          "name": "get_menu",
+          "arguments": {
+            "restaurant_id": "R007"
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 12,
+          "restaurants": [
+            {
+              "id": "R001",
+              "name": "Chaat Hub 1",
+              "cuisine": "South Indian",
+              "is_open": false,
+              "min_price": 228,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R007",
+              "name": "Dosa Junction 7",
+              "cuisine": "Desserts",
+              "is_open": false,
+              "min_price": 148,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R025",
+              "name": "Dosa Co 25",
+              "cuisine": "North Indian",
+              "is_open": false,
+              "min_price": 272,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R031",
+              "name": "Biryani Express 31",
+              "cuisine": "Desserts",
+              "is_open": false,
+              "min_price": 124,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R043",
+              "name": "Grill Co 43",
+              "cuisine": "North Indian",
+              "is_open": false,
+              "min_price": 228,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R049",
+              "name": "Chaat House 49",
+              "cuisine": "North Indian",
+              "is_open": false,
+              "min_price": 184,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R055",
+              "name": "Desi Cafe 55",
+              "cuisine": "Desserts",
+              "is_open": false,
+              "min_price": 100,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R073",
+              "name": "Tadka Cafe 73",
+              "cuisine": "North Indian",
+              "is_open": false,
+              "min_price": 272,
+              "open_hours": "10:00-23:00"
+            }
+          ]
+        },
+        {
+          "name": "get_menu",
+          "restaurant_id": "R001",
+          "dish_count": 12,
+          "dishes": [
+            {
+              "id": "D0005",
+              "name": "Idli Sambar",
+              "price": 286,
+              "veg_type": "veg",
+              "allergens": []
+            },
+            {
+              "id": "D0006",
+              "name": "Medu Vada",
+              "price": 343,
+              "veg_type": "veg",
+              "allergens": []
+            },
+            {
+              "id": "D0007",
+              "name": "Medu Vada",
+              "price": 286,
+              "veg_type": "veg",
+              "allergens": []
+            },
+            {
+              "id": "D0010",
+              "name": "Lemon Rice (Regular)",
+              "price": 228,
+              "veg_type": "veg",
+              "allergens": [
+                "peanut"
+              ]
+            },
+            {
+              "id": "D0011",
+              "name": "Idli Sambar (Combo)",
+              "price": 343,
+              "veg_type": "veg",
+              "allergens": []
+            },
+            {
+              "id": "D0013",
+              "name": "Idli Sambar (Regular)",
+              "price": 286,
+              "veg_type": "veg",
+              "allergens": []
+            },
+            {
+              "id": "D0015",
+              "name": "Lemon Rice (Special)",
+              "price": 286,
+              "veg_type": "veg",
+              "allergens": [
+                "peanut"
+              ]
+            },
+            {
+              "id": "D0017",
+              "name": "Medu Vada (Regular)",
+              "price": 286,
+              "veg_type": "veg",
+              "allergens": []
+            }
+          ]
+        },
+        {
+          "name": "get_menu",
+          "restaurant_id": "R007",
+          "dish_count": 17,
+          "dishes": [
+            {
+              "id": "D0151",
+              "name": "Rasmalai",
+              "price": 148,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy",
+                "tree_nut"
+              ]
+            },
+            {
+              "id": "D0152",
+              "name": "Rasmalai",
+              "price": 148,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy",
+                "tree_nut"
+              ]
+            },
+            {
+              "id": "D0153",
+              "name": "Fruit Custard",
+              "price": 148,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy"
+              ]
+            },
+            {
+              "id": "D0154",
+              "name": "Fruit Custard",
+              "price": 223,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy"
+              ]
+            },
+            {
+              "id": "D0155",
+              "name": "Fruit Custard",
+              "price": 148,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy"
+              ]
+            },
+            {
+              "id": "D0156",
+              "name": "Peanut Chikki (Regular)",
+              "price": 223,
+              "veg_type": "veg",
+              "allergens": [
+                "peanut"
+              ]
+            },
+            {
+              "id": "D0158",
+              "name": "Rasmalai (Combo)",
+              "price": 148,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy",
+                "tree_nut"
+              ]
+            },
+            {
+              "id": "D0160",
+              "name": "Rasmalai (Large)",
+              "price": 223,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy",
+                "tree_nut"
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "Groq rate limit reached. Try again in about 864 seconds."
+      ],
+      "latency_seconds_including_token": 33.67
+    },
+    {
+      "id": 38,
+      "passed_proxy": false,
+      "reasons": [
+        "empty_answer",
+        "provider_or_tool_error: Groq rate limit reached. Try again in about 864 seconds.",
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "answer": "",
+      "tool_calls": [],
+      "tool_results": [],
+      "errors": [
+        "Groq rate limit reached. Try again in about 864 seconds."
+      ],
+      "latency_seconds_including_token": 1.96
+    }
+  ],
+  "completed_at_utc": "2026-12-25T18:23:49.555082+00:00"
+}

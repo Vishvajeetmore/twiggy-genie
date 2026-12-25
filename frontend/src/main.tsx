@@ -43,13 +43,16 @@ function App() {
   function adopt(p: Profile) { setProfile(p); setCity(p.city); setDiet(p.diet); setAllergens(p.allergens.join(', ')); setBudget(String(p.budget ?? '')); setAddress(p.address ?? ''); }
   useEffect(() => {
     if (!token) return;
+    let cancelled = false;
     const headers = { Authorization: `Bearer ${token}` };
     Promise.all([
       fetch('/api/profile', { headers }).then(r => { if (!r.ok) throw new Error(); return r.json(); }),
-      fetch('/api/cart', { headers }).then(r => r.json()),
-      fetch('/api/genie/history', { headers }).then(r => r.json()),
-    ]).then(([p, c, h]) => { adopt(p); setCart(c); setMessages((h.messages || []).filter((m: Message) => m.role === 'user' || m.role === 'assistant')); })
-      .catch(() => { sessionStorage.removeItem('twiggy_token'); setToken(''); setProfile(null); });
+      fetch('/api/cart', { headers }).then(r => { if (!r.ok) throw new Error(); return r.json(); }),
+      fetch('/api/genie/history', { headers }).then(r => { if (!r.ok) throw new Error(); return r.json(); }),
+      fetch('/api/orders/latest', { headers }).then(r => { if (!r.ok) throw new Error(); return r.json(); }),
+    ]).then(([p, c, h, latest]) => { if (cancelled) return; adopt(p); setCart(c); setOrder(latest); setMessages((h.messages || []).filter((m: Message) => m.role === 'user' || m.role === 'assistant')); })
+      .catch(() => { if (cancelled) return; sessionStorage.removeItem('twiggy_token'); setToken(''); setProfile(null); setOrder(null); setCart(emptyCart); setMessages([]); });
+    return () => { cancelled = true; };
   }, [token]);
 
   async function authenticate(e: React.FormEvent) {

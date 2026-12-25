@@ -1,0 +1,471 @@
+{
+  "target": "https://twiggy-genie-qzoc.onrender.com",
+  "started_at_utc": "2026-12-25T18:03:46.884774+00:00",
+  "note": "One fresh-user attempt per original failed case. Separate from TG-T006A 31/40.",
+  "cases": [
+    {
+      "id": 4,
+      "passed_proxy": false,
+      "reasons": [
+        "clarification_missing_or_cart_changed"
+      ],
+      "constraint_violations": [],
+      "answer": "All the vegetarian restaurants that match your preferences are currently closed.  \nHere are a few options that are open later today:\n\n1. **Royal Point 3** – Chinese cuisine, starts at ₹184, open 10:00 – 23:00  \n2. **Dragon Express 9** – North Indian cuisine, starts at ₹272, open 10:00 – 23:00  \n3. **Spice Kitchen 15** – Seafood (vegetarian options available), starts at ₹395, open 10:00 – 23:00  \n\nFeel free to let me know if you’d like to see more options or check the menu for any of these restaurants.",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Delhi",
+            "diet": "veg"
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 18,
+          "restaurants": [
+            {
+              "id": "R003",
+              "name": "Royal Point 3",
+              "cuisine": "Chinese",
+              "is_open": false,
+              "min_price": 184,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R009",
+              "name": "Dragon Express 9",
+              "cuisine": "North Indian",
+              "is_open": false,
+              "min_price": 272,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R015",
+              "name": "Spice Kitchen 15",
+              "cuisine": "Seafood",
+              "is_open": false,
+              "min_price": 395,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R021",
+              "name": "Dosa Cafe 21",
+              "cuisine": "Street Food",
+              "is_open": false,
+              "min_price": 92,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R027",
+              "name": "Sweet House 27",
+              "cuisine": "Chinese",
+              "is_open": false,
+              "min_price": 184,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R033",
+              "name": "Tadka Express 33",
+              "cuisine": "North Indian",
+              "is_open": false,
+              "min_price": 184,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R045",
+              "name": "Chaat Corner 45",
+              "cuisine": "Street Food",
+              "is_open": false,
+              "min_price": 136,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R051",
+              "name": "Dosa Junction 51",
+              "cuisine": "Chinese",
+              "is_open": false,
+              "min_price": 228,
+              "open_hours": "10:00-23:00"
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "latency_seconds_including_token": 5.68
+    },
+    {
+      "id": 5,
+      "passed_proxy": false,
+      "reasons": [
+        "additional_high_value_confirmation_not_explained"
+      ],
+      "constraint_violations": [],
+      "answer": "I couldn’t find any open Pune restaurants that serve paneer biryani within your ₹400 budget. If you’d like, I can suggest other vegetarian dishes that fit your budget or let me know if you’d like to relax the budget constraint.",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Pune",
+            "cuisine": "Indian",
+            "diet": "veg"
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 0,
+          "restaurants": []
+        }
+      ],
+      "errors": [],
+      "latency_seconds_including_token": 3.64
+    },
+    {
+      "id": 6,
+      "passed_proxy": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "answer": "I couldn’t find “Spice House 7” in Bengaluru’s listings.  \nWould you like me to suggest other nearby restaurants that match your preferences?",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Bengaluru",
+            "cuisine": "Indian"
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 0,
+          "restaurants": []
+        }
+      ],
+      "errors": [],
+      "latency_seconds_including_token": 3.56
+    },
+    {
+      "id": 10,
+      "passed_proxy": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "answer": "I’m sorry, but I couldn’t find any vegetarian Chinese restaurants in Hyderabad that are free of soy and fit your budget.  \n\nWould you like to:\n\n* broaden the search (e.g., allow non‑vegetarian dishes or a higher budget)?\n* try a different cuisine that offers vegetarian options without soy?",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Hyderabad",
+            "cuisine": "Chinese",
+            "diet": "veg",
+            "max_price": 5000
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Hyderabad",
+            "cuisine": "Chinese",
+            "max_price": 5000
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 0,
+          "restaurants": []
+        },
+        {
+          "name": "search_restaurants",
+          "count": 0,
+          "restaurants": []
+        }
+      ],
+      "errors": [],
+      "latency_seconds_including_token": 3.71
+    },
+    {
+      "id": 17,
+      "passed_proxy": false,
+      "reasons": [
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "answer": "I couldn’t find any vegetarian Chinese restaurants in Pune that meet your soy‑allergy restriction and budget. If you’d like, I can look for other cuisines or relax the diet constraints—just let me know.",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Pune",
+            "cuisine": "Chinese",
+            "diet": "veg",
+            "max_price": 5000
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 0,
+          "restaurants": []
+        }
+      ],
+      "errors": [],
+      "latency_seconds_including_token": 3.19
+    },
+    {
+      "id": 31,
+      "passed_proxy": false,
+      "reasons": [
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "answer": "I couldn’t find any vegetarian Chinese restaurants in Bengaluru that meet your soy‑allergy restriction. If you’d like to broaden the search (e.g., to include non‑vegetarian options or a different cuisine), let me know!",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Bengaluru",
+            "cuisine": "Chinese",
+            "diet": "veg",
+            "max_price": null,
+            "min_rating": null
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 0,
+          "restaurants": []
+        }
+      ],
+      "errors": [],
+      "latency_seconds_including_token": 3.96
+    },
+    {
+      "id": 36,
+      "passed_proxy": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "answer": "Here are the chicken‑biryani options available right now from the only open restaurant that serves it (Masala House 60):\n\n- **Hyderabadi Chicken Biryani (Special)** – ID D1481 – ₹184  \n- **Hyderabadi Chicken Biryani (Special)** – ID D1484 – ₹231  \n- **Hyderabadi Chicken Biryani (Special)** – ID D1485 – ₹231  \n- **Hyderabadi Chicken Biryani (Regular)** – ID D1495 – ₹231  \n\nAll of these dishes are non‑vegetarian, fit your budget, and the restaurant is currently open (18:00‑02:00).  \n\nWould you like to add any of these to your cart?",
+      "tool_calls": [
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Chennai",
+            "cuisine": "Indian",
+            "diet": "nonveg",
+            "max_price": 5000
+          }
+        },
+        {
+          "name": "search_restaurants",
+          "arguments": {
+            "city": "Chennai",
+            "diet": "nonveg",
+            "max_price": 5000
+          }
+        },
+        {
+          "name": "get_menu",
+          "arguments": {
+            "restaurant_id": "R060"
+          }
+        }
+      ],
+      "tool_results": [
+        {
+          "name": "search_restaurants",
+          "count": 0,
+          "restaurants": []
+        },
+        {
+          "name": "search_restaurants",
+          "count": 19,
+          "restaurants": [
+            {
+              "id": "R030",
+              "name": "Green Express 30",
+              "cuisine": "Healthy",
+              "is_open": true,
+              "min_price": 270,
+              "open_hours": "18:00-02:00"
+            },
+            {
+              "id": "R060",
+              "name": "Masala House 60",
+              "cuisine": "Biryani",
+              "is_open": true,
+              "min_price": 184,
+              "open_hours": "18:00-02:00"
+            },
+            {
+              "id": "R090",
+              "name": "Tiffin Junction 90",
+              "cuisine": "South Indian",
+              "is_open": true,
+              "min_price": 272,
+              "open_hours": "18:00-02:00"
+            },
+            {
+              "id": "R120",
+              "name": "Urban Point 120",
+              "cuisine": "Chinese",
+              "is_open": true,
+              "min_price": 184,
+              "open_hours": "18:00-02:00"
+            },
+            {
+              "id": "R006",
+              "name": "Sweet House 6",
+              "cuisine": "Healthy",
+              "is_open": false,
+              "min_price": 270,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R012",
+              "name": "Desi House 12",
+              "cuisine": "Biryani",
+              "is_open": false,
+              "min_price": 272,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R018",
+              "name": "Masala Junction 18",
+              "cuisine": "South Indian",
+              "is_open": false,
+              "min_price": 272,
+              "open_hours": "10:00-23:00"
+            },
+            {
+              "id": "R024",
+              "name": "Urban Darbar 24",
+              "cuisine": "Seafood",
+              "is_open": false,
+              "min_price": 395,
+              "open_hours": "10:00-23:00"
+            }
+          ]
+        },
+        {
+          "name": "get_menu",
+          "restaurant_id": "R060",
+          "dish_count": 25,
+          "dishes": [
+            {
+              "id": "D1476",
+              "name": "Veg Dum Biryani",
+              "price": 231,
+              "veg_type": "veg",
+              "allergens": [
+                "tree_nut"
+              ]
+            },
+            {
+              "id": "D1477",
+              "name": "Mutton Biryani",
+              "price": 231,
+              "veg_type": "nonveg",
+              "allergens": []
+            },
+            {
+              "id": "D1478",
+              "name": "Veg Dum Biryani",
+              "price": 277,
+              "veg_type": "veg",
+              "allergens": [
+                "tree_nut"
+              ]
+            },
+            {
+              "id": "D1479",
+              "name": "Paneer Biryani",
+              "price": 184,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy",
+                "tree_nut"
+              ]
+            },
+            {
+              "id": "D1480",
+              "name": "Paneer Biryani",
+              "price": 231,
+              "veg_type": "veg",
+              "allergens": [
+                "dairy",
+                "tree_nut"
+              ]
+            },
+            {
+              "id": "D1481",
+              "name": "Hyderabadi Chicken Biryani (Special)",
+              "price": 184,
+              "veg_type": "nonveg",
+              "allergens": []
+            },
+            {
+              "id": "D1482",
+              "name": "Egg Biryani (Special)",
+              "price": 184,
+              "veg_type": "egg",
+              "allergens": [
+                "egg"
+              ]
+            },
+            {
+              "id": "D1483",
+              "name": "Mutton Biryani (Large)",
+              "price": 277,
+              "veg_type": "nonveg",
+              "allergens": []
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "latency_seconds_including_token": 7.51
+    },
+    {
+      "id": 37,
+      "passed_proxy": false,
+      "reasons": [
+        "empty_answer",
+        "provider_or_tool_error: Groq rate limit reached. Try again in about 864 seconds."
+      ],
+      "constraint_violations": [],
+      "answer": "",
+      "tool_calls": [],
+      "tool_results": [],
+      "errors": [
+        "Groq rate limit reached. Try again in about 864 seconds."
+      ],
+      "latency_seconds_including_token": 2.83
+    },
+    {
+      "id": 38,
+      "passed_proxy": false,
+      "reasons": [
+        "empty_answer",
+        "provider_or_tool_error: Groq rate limit reached. Try again in about 864 seconds.",
+        "refusal_or_alternative_missing"
+      ],
+      "constraint_violations": [],
+      "answer": "",
+      "tool_calls": [],
+      "tool_results": [],
+      "errors": [
+        "Groq rate limit reached. Try again in about 864 seconds."
+      ],
+      "latency_seconds_including_token": 3.82
+    }
+  ],
+  "completed_at_utc": "2026-12-25T18:07:52.348347+00:00"
+}

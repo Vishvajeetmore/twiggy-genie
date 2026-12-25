@@ -1,0 +1,19 @@
+{
+  "target": "http://127.0.0.1:8099",
+  "started_at_utc": "2026-12-25T18:14:34.489435+00:00",
+  "note": "One fresh-user attempt per original failed case. Separate from TG-T006A 31/40.",
+  "cases": [
+    {
+      "id": 4,
+      "passed_proxy": true,
+      "reasons": [],
+      "constraint_violations": [],
+      "answer": "What cuisine or type of food would you like?",
+      "tool_calls": [],
+      "tool_results": [],
+      "errors": [],
+      "latency_seconds_including_token": 0.49
+    }
+  ],
+  "completed_at_utc": "2026-12-25T18:14:36.648322+00:00"
+}

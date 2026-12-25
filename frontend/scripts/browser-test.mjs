@@ -6,6 +6,7 @@ const executablePath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\m
 if (!base) throw new Error('TEST_BASE_URL is required');
 const browser = await chromium.launch({ executablePath, headless: true });
 const email = `browser-${Date.now()}@example.invalid`;
+const otherEmail = `browser-other-${Date.now()}@example.invalid`;
 const password = 'browser-test-password-123';
 try {
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -35,8 +36,12 @@ try {
   await page.reload();
   await page.getByText('Mysore Masala Dosa').waitFor();
   await page.getByRole('button', { name: 'Add one Mysore Masala Dosa' }).click();
+  if (await page.getByRole('heading', { name: 'Review your order' }).count()) throw new Error('Cart edit opened checkout preview');
+  await page.getByRole('button', { name: 'Review order' }).click();
   await page.getByRole('heading', { name: 'Review your order' }).waitFor();
   await page.getByRole('button', { name: 'Confirm simulated order' }).click();
+  await page.getByRole('heading', { name: /^Order #/ }).waitFor();
+  await page.reload();
   await page.getByRole('heading', { name: /^Order #/ }).waitFor();
   await page.getByRole('button', { name: 'Refresh status' }).click();
   await page.getByRole('button', { name: 'Cancel order' }).click();
@@ -46,6 +51,15 @@ try {
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.getByRole('heading', { name: 'What sounds good?' }).waitFor();
+  await page.getByRole('heading', { name: /^Order #/ }).waitFor();
+  await page.getByText('CANCELLED').waitFor();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await page.getByRole('button', { name: 'New here? Sign up' }).click();
+  await page.getByLabel('Email').fill(otherEmail);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign up' }).click();
+  await page.getByRole('heading', { name: 'What sounds good?' }).waitFor();
+  if (await page.getByRole('heading', { name: /^Order #/ }).count()) throw new Error('Another account can see the prior order');
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 1 });
   const phone = await mobile.newPage();
@@ -54,13 +68,14 @@ try {
   await phone.getByLabel('Password').fill(password);
   await phone.getByRole('button', { name: 'Log in' }).click();
   await phone.getByRole('heading', { name: 'What sounds good?' }).waitFor();
+  await phone.getByRole('heading', { name: /^Order #/ }).waitFor();
   await phone.getByRole('button', { name: 'Profile' }).click();
   await phone.getByRole('heading', { name: 'Your preferences' }).waitFor();
   await phone.screenshot({ path: 'frontend/.screenshots/mobile.png', fullPage: true });
   const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   if (overflow) throw new Error('Mobile layout overflows horizontally');
-  console.log('Desktop signup, profile, chat error, cart checkout, tracking, cancellation, logout/login passed');
-  console.log('Mobile login, profile and responsive layout passed');
+  console.log('Desktop signup, profile, chat error, cart checkout, tracking, cancellation, refresh, logout/login and account isolation passed');
+  console.log('Mobile login, restored order, profile and responsive layout passed');
 } finally {
   await browser.close();
 }

@@ -43,7 +43,8 @@ def system_prompt(profile: dict):
         "Describe them as restaurants with vegetarian dishes; they may also serve nonvegetarian food. "
         "Never imply a closed restaurant can accept an order. Do not suggest another city unless the user asks. "
         "Never suggest relaxing allergy restrictions. "
-        "Do not offer to override diet, allergy, budget, or restaurant availability rules. "
+        "When nothing matches, offer another cuisine or dish within the same city, diet, allergy, and budget rules. "
+        "Do not suggest relaxing diet, allergy, budget, or restaurant availability rules. "
         "Recommend 3 to 5 options by default, fewer if fewer match; list more only if asked. "
         "Answer availability questions directly using is_open and open_hours, without unnecessary menu calls. "
         "When asked for dishes, call get_menu and name actual eligible dishes with their IDs and prices; do not invent dishes. "
@@ -73,6 +74,24 @@ def mutation_allowed(name: str, message: str) -> bool:
 
 def wants_dishes(message: str) -> bool:
     return bool(re.search(r"\b(dish|dishes|food|meal|lunch|dinner|breakfast|eat)\b", message.lower()))
+
+
+def vague_request(message: str) -> bool:
+    """Ask for one preference when a new chat has no actionable food detail."""
+    return bool(re.fullmatch(r"(?:i (?:want|would like) )?(?:something|anything)(?: (?:nice|good|tasty))?[.!?]?",
+                             message.strip().lower()))
+
+
+def empty_restricted_search(message: str, profile: dict, arguments: dict, result: dict) -> str | None:
+    """Give a safe, grounded answer when a requested cuisine has no eligible dishes."""
+    cuisine = arguments.get("cuisine")
+    if (not isinstance(cuisine, str) or not cuisine.strip() or not profile.get("allergens")
+            or result.get("result") != []
+            or not re.search(r"\b" + re.escape(cuisine.strip()) + r"\b", message, re.I)):
+        return None
+    city = profile["city"]
+    return (f"I couldn't find {cuisine} dishes in {city} that fit your diet, allergy and budget settings. "
+            f"Would you like options from another cuisine in {city} that keep those restrictions?")
 
 
 def wants_checkout(message: str) -> bool:
@@ -190,6 +209,12 @@ async def safe_call(client: ClientSession, name: str, arguments: dict):
 async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
     async with _locks[user_id]:
         history = _history[user_id][-16:]
+        if not history and vague_request(message):
+            answer = "What cuisine or type of food would you like?"
+            yield event("text", text=answer)
+            remember(user_id, message, answer)
+            yield event("done")
+            return
         messages = [{"role": "system", "content": system_prompt(profile)}, *history, {"role": "user", "content": message}]
         final_text = ""
         try:
@@ -300,6 +325,13 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                                     if name == "get_menu":
                                         menu_attempted = True
                                 yield event("tool_result", name=name, result=result)
+                                if name == "search_restaurants":
+                                    answer = empty_restricted_search(message, profile, args, result)
+                                    if answer:
+                                        yield event("text", text=answer)
+                                        remember(user_id, message, answer)
+                                        yield event("done")
+                                        return
                                 compact = model_tool_result(name, result, wants_dishes(message))
                                 messages.append({"role": "tool", "tool_call_id": item["id"], "name": name,
                                                  "content": json.dumps(compact, ensure_ascii=False, separators=(",", ":"))})

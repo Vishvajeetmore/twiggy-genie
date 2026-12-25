@@ -96,6 +96,8 @@ def test_search_menu_and_guardrails(api):
     matches = client.get("/api/restaurants", headers=headers, params={"city": "Bengaluru", "cuisine": "South Indian", "max_price": 300})
     assert matches.status_code == 200
     assert matches.json() and all(r["city"] == "Bengaluru" and r["cuisine"] == "South Indian" and r["min_price"] <= 300 for r in matches.json())
+    broader = client.get("/api/restaurants", headers=headers, params={"cuisine": "Indian", "max_price": 300}).json()
+    assert broader and all("Indian" in row["cuisine"] for row in broader)
     assert client.get("/api/restaurants", headers=headers, params={"max_eta": 1}).json() == []
     assert client.get("/api/restaurants", headers=headers, params={"min_rating": 5}).json() == []
     menu = client.get("/api/restaurants/R001/menu", headers=headers)
@@ -214,6 +216,29 @@ def test_lifecycle_and_late_cancellation(api):
         session.execute(text("UPDATE orders SET created_at=now()-interval '5 minutes' WHERE id=:id"), {"id": order_id})
     assert client.get(f"/api/orders/{order_id}", headers=headers).json()["status"] == "DELIVERED"
     assert client.post(f"/api/orders/{order_id}/cancel", headers=headers).status_code == 409
+
+
+def test_latest_order_is_owned_and_restores_terminal_states(api):
+    client, factory = api
+    owner, other = eval_user(client), eval_user(client)
+    assert client.get("/api/orders/latest", headers=owner).json() is None
+    assert client.get("/api/orders/latest", headers=other).json() is None
+    assert client.post("/api/cart/items", headers=owner, json={"dish_id": "D0001", "quantity": 1}).status_code == 200
+    preview = client.post("/api/orders/preview", headers=owner).json()
+    first = client.post("/api/orders", headers=owner, json={"confirmation_id": preview["confirmation_id"]}).json()
+    assert client.get("/api/orders/latest", headers=owner).json()["id"] == first["id"]
+    assert client.get("/api/orders/latest", headers=other).json() is None
+    assert client.get(f"/api/orders/{first['id']}", headers=other).status_code == 404
+    assert client.post(f"/api/orders/{first['id']}/cancel", headers=owner).json()["status"] == "CANCELLED"
+    assert client.get("/api/orders/latest", headers=owner).json()["status"] == "CANCELLED"
+    assert client.post("/api/cart/items", headers=owner, json={"dish_id": "D0005", "quantity": 1}).status_code == 200
+    preview = client.post("/api/orders/preview", headers=owner).json()
+    second = client.post("/api/orders", headers=owner, json={"confirmation_id": preview["confirmation_id"]}).json()
+    assert client.get("/api/orders/latest", headers=owner).json()["id"] == second["id"]
+    with factory.begin() as session:
+        session.execute(text("UPDATE orders SET created_at=now()-interval '5 minutes' WHERE id=:id"), {"id": second["id"]})
+    assert client.get("/api/orders/latest", headers=owner).json()["status"] == "DELIVERED"
+    assert client.get("/api/orders/latest", headers=other).json() is None
 
 
 def test_profile_change_invalidates_preview(api):

@@ -84,7 +84,8 @@ def search_restaurants(session: Session, user: User, *, city=None, cuisine=None,
     target_city = city or user.city
     query = select(Restaurant).where(Restaurant.city.ilike(target_city))
     if cuisine:
-        query = query.where(Restaurant.cuisine.ilike(cuisine))
+        fragment = cuisine.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.where(Restaurant.cuisine.ilike(f"%{fragment}%", escape="\\"))
     if min_rating is not None:
         query = query.where(Restaurant.rating >= min_rating)
     result = []
