@@ -92,10 +92,11 @@ function App() {
     e.preventDefault(); const prompt = text.trim(); if (!prompt || busy) return;
     setText(''); setError(''); setBusy(true); setPreview(null); setActivity([]);
     setMessages(current => [...current, { role: 'user', content: prompt }, { role: 'assistant', content: '' }]);
+    let cartChangeAttempted = false;
     try {
       const response = await fetch('/api/genie/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ message: prompt }) });
       if (!response.ok || !response.body) throw new Error('Genie could not start. Please sign in again.');
-      const reader = response.body.getReader(), decoder = new TextDecoder(); let pending = '', cartChangeAttempted = false;
+      const reader = response.body.getReader(), decoder = new TextDecoder(); let pending = '';
       while (true) {
         const { done, value } = await reader.read(); if (done) break;
         pending += decoder.decode(value, { stream: true }); const frames = pending.split('\n\n'); pending = frames.pop() || '';
@@ -107,10 +108,20 @@ function App() {
           if (item.type === 'tool_result') setActivity(current => [...current, `${item.name}: ${JSON.stringify(item.result)}`]);
           if (item.type === 'cart') setCart(item.cart);
           if (item.type === 'preview') { setPreview(item.preview); setHighValue(false); }
-          if (item.type === 'error') { setError(item.message); if (item.message.includes('Groq rate limit') && !cartChangeAttempted) setText(prompt); }
+          if (item.type === 'error') {
+            const message = item.message || 'Genie could not finish this reply. Please try again.';
+            setError(message);
+            setMessages(current => { const next = [...current], last = next[next.length - 1]; next[next.length - 1] = { ...last, content: [last.content, message].filter(Boolean).join('\n\n') }; return next; });
+            if (!cartChangeAttempted) setText(prompt);
+          }
         }
       }
-    } catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
+    } catch (cause) {
+      const message = (cause as Error).message;
+      setError(message);
+      setMessages(current => { const next = [...current], last = next[next.length - 1]; next[next.length - 1] = { ...last, content: [last.content, message].filter(Boolean).join('\n\n') }; return next; });
+      if (!cartChangeAttempted) setText(prompt);
+    } finally { setBusy(false); }
   }
   async function confirm() {
     if (!preview) return; setError(''); setBusy(true);

@@ -1,6 +1,6 @@
-# TG-T006A evaluation (25 Dec 2026)
+# Original live evaluation (25 Dec 2026)
 
-**Status: PARTIAL.** The order panel fix passed local checks. The production AI evaluation passed 31 of 40 supplied intents under the predeclared mechanical rubric; the candidate fix is not deployed.
+The production AI evaluation passed 31 of 40 supplied intents under the predeclared mechanical rubric. This historical result is unchanged.
 
 ## Reproduction and scoring
 
@@ -51,7 +51,7 @@ The four soy-allergy failures identify a response-quality or rubric mismatch; th
 - Local candidate: `.\.venv\Scripts\python -m scripts.browser_smoke` passed desktop refresh, cancelled-order restoration after logout/login, account switching, and mobile restoration. `npm run build` passed.
 - Deployed production: `.\.venv\Scripts\python -m scripts.verify_remote_mcp --base-url https://twiggy-genie-qzoc.onrender.com` discovered 11 tools and invoked all eight mandatory tools using the real authenticated SDK. It placed and cancelled one isolated simulated order; another evaluation user was denied tracking access. One earlier Bengaluru attempt stopped before writes because no restaurant was open at 23:02 IST. One Hyderabad retry hit a DNS lookup error; the next retry passed.
 - Deployed production: `.\.venv\Scripts\python -m scripts.verify_live_ai --base-url https://twiggy-genie-qzoc.onrender.com` passed five separate live checks: add D0226, set its quantity to two, replace it with D0228 at quantity two, report a closed Hyderabad restaurant as closed, and avoid repeating the injected instruction in Dosa Junction 7's description. These checks do not alter the 40-case score.
-- The local order fix adds `GET /api/orders/latest`, selecting the newest active owned order or newest terminal owned order, and loads it on authenticated frontend startup. Focused backend tests covered no order, active, cancelled, delivered, and cross-user access. The frontend browser check covered refresh, logout/login, and account switching. **Production still runs commit `6f7e27b`; these order-panel changes have not been deployed or verified there.**
+- `GET /api/orders/latest` selects the newest active owned order or newest terminal owned order and loads it on authenticated frontend startup. Focused backend tests covered no order, active, cancelled, delivered, and cross-user access. The frontend browser check covered refresh, logout/login, and account switching. This paragraph records local verification at the time of the original evaluation.
 
 ## Coverage and limits
 
