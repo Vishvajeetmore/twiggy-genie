@@ -26,6 +26,7 @@ ALLOWED_TOOLS = {
 }
 MUTATION_TOOLS = {"add_to_cart", "update_cart_quantity", "remove_from_cart", "replace_cart_item"}
 _history: dict[int, list[dict]] = defaultdict(list)
+_recent_dishes: dict[int, list[dict]] = defaultdict(list)
 _locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
 logger = logging.getLogger(__name__)
 
@@ -92,16 +93,46 @@ def dish_to_add(message: str, history: list[dict]) -> str | None:
     count = re.search(r"\b(?:add|put|include)\s+(\d+|one|two|three)\b", request)
     if count and count.group(1) not in ("1", "one"):
         return None
+    selected = re.fullmatch(r"D\d{4}", message.strip(), re.I)
+    if selected and re.search(r"\bwhich\s+(?:dish|item)\b", question):
+        for index, entry in enumerate(history[start + 1:], start + 1):
+            if entry["role"] != "user" or re.fullmatch(r"D\d{4}|yes|yeah|yep|sure|please do|go ahead", entry["content"].strip(), re.I):
+                continue
+            next_entry = history[index + 1] if index + 1 < len(history) else {}
+            if (next_entry.get("role") != "assistant" or not next_entry.get("content", "").startswith(
+                    "I couldn't uniquely match that to a recently recommended dish.")):
+                return None
+        return selected.group().upper()
     replies = [entry["content"].strip() for entry in history[start + 1:] if entry["role"] == "user"]
     if any(not re.fullmatch(r"D\d{4}|yes|yeah|yep|sure|please do|go ahead", reply, re.I) for reply in replies):
         return None
-    selected = re.fullmatch(r"D\d{4}", message.strip(), re.I)
-    if selected and re.search(r"\bwhich\s+(?:dish|item)\b", question):
-        return selected.group().upper()
     if re.fullmatch(r"yes|yeah|yep|sure|please do|go ahead", message.strip(), re.I) and re.search(r"\badd\b", question):
         ids = {match.upper() for reply in replies for match in re.findall(r"\bD\d{4}\b", reply, re.I)}
         return next(iter(ids)) if len(ids) == 1 else None
     return None
+
+
+def pending_dish_name(message: str, history: list[dict], dishes: list[dict]) -> tuple[str | None, bool]:
+    """Match a name only during a pending add, using verified recent menu dishes."""
+    if (len(history) < 2 or history[-1]["role"] != "assistant"
+            or not re.search(r"\bwhich\s+(?:dish|item)\b.*\?", history[-1]["content"], re.I)):
+        return None, False
+    start = next((i for i in range(len(history) - 2, -1, -1)
+                  if history[i]["role"] == "user" and mutation_allowed("add_to_cart", history[i]["content"])), None)
+    if start is None or len(history) - start > 8 or re.fullmatch(r"D\d{4}|yes|yeah|yep|sure", message.strip(), re.I):
+        return None, False
+    if any(entry["role"] == "user" and not re.fullmatch(r"D\d{4}|yes|yeah|yep|sure", entry["content"].strip(), re.I)
+           for entry in history[start + 1:]):
+        return None, False
+    query = " ".join(re.findall(r"\w+", message.casefold()))
+    if len(query) < 3:
+        return None, True
+    prior = next((entry["content"] for entry in reversed(history[:start])
+                  if entry["role"] == "assistant" and re.search(r"\bD\d{4}\b", entry["content"], re.I)), "")
+    mentioned = {dish_id.upper() for dish_id in re.findall(r"\bD\d{4}\b", prior, re.I)}
+    matches = {dish["id"] for dish in dishes if (not mentioned or dish["id"] in mentioned)
+               and query in " ".join(re.findall(r"\w+", dish["name"].casefold()))}
+    return (next(iter(matches)) if len(matches) == 1 else None), True
 
 
 def wants_dishes(message: str) -> bool:
@@ -267,6 +298,13 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                 yield event("done")
                 return
             recommended_id = next(iter(ids))
+        name_id, name_reply = pending_dish_name(message, history, _recent_dishes[user_id])
+        if name_reply and name_id is None:
+            answer = "I couldn't uniquely match that to a recently recommended dish. Which dish ID would you like me to add?"
+            yield event("text", text=answer)
+            remember(user_id, message, answer)
+            yield event("done")
+            return
         messages = [{"role": "system", "content": system_prompt(profile)}, *history, {"role": "user", "content": message}]
         final_text = ""
         try:
@@ -274,7 +312,7 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                 async with streamable_http_client(internal_mcp_url(), http_client=http) as (read, write, _):
                     async with ClientSession(read, write) as client:
                         await client.initialize()
-                        selected = recommended_id or dish_to_add(message, history)
+                        selected = recommended_id or name_id or dish_to_add(message, history)
                         if selected:
                             cart = await safe_call(client, "view_cart", {})
                             if "error" in cart:
@@ -350,6 +388,7 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                         search_max_price = profile.get("budget")
                         search_max_eta = None
                         menu_attempted = False
+                        menu_choices: list[dict] = []
                         attempted_mutations: set[tuple[str, str]] = set()
                         for _round in range(MAX_ROUNDS):
                             parts: dict[int, dict] = {}
@@ -418,6 +457,8 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                                         yield event("done")
                                         return
                                 compact = model_tool_result(name, result, wants_dishes(message))
+                                if name == "get_menu" and "dishes" in compact:
+                                    menu_choices.extend(compact["dishes"])
                                 messages.append({"role": "tool", "tool_call_id": item["id"], "name": name,
                                                  "content": json.dumps(compact, ensure_ascii=False, separators=(",", ":"))})
                             if search_rows and wants_dishes(message) and not menu_attempted:
@@ -434,6 +475,7 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                                     compact = model_tool_result("get_menu", result)
                                     if "dishes" in compact:
                                         compact["dishes"] = limited_menu(compact["dishes"], search_max_price, search_max_eta)
+                                        menu_choices.extend(compact["dishes"])
                                     auto_calls.append({"id": call_id, "type": "function", "function": {"name": "get_menu", "arguments": json.dumps(args)}})
                                     auto_results.append({"role": "tool", "tool_call_id": call_id, "name": "get_menu",
                                                          "content": json.dumps(compact, ensure_ascii=False, separators=(",", ":"))})
@@ -444,6 +486,11 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                             yield event("text", text=final_text)
                         cart = await safe_call(client, "view_cart", {})
                         yield event("cart", cart=cart)
+                        if menu_choices:
+                            ids = {dish_id.upper() for dish_id in re.findall(r"\bD\d{4}\b", final_text, re.I)}
+                            _recent_dishes[user_id] = [dish for dish in menu_choices if not ids or dish["id"] in ids][:40]
+                        elif wants_dishes(message):
+                            _recent_dishes.pop(user_id, None)
                         _history[user_id] = [entry for entry in messages[1:] if entry.get("role") == "user" or
                                              (entry.get("role") == "assistant" and not entry.get("tool_calls"))][-12:]
                         yield event("done")

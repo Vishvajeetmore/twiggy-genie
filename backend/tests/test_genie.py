@@ -38,7 +38,7 @@ def setup(monkeypatch):
         monkeypatch.setattr(ingest, "SessionLocal", factory)
         monkeypatch.setattr(commerce, "is_open", lambda restaurant, at=None: bool(restaurant.is_open))
         monkeypatch.setenv("GROQ_API_KEY", "scripted-test-key")
-        genie._history.clear(); genie._locks.clear()
+        genie._history.clear(); genie._recent_dishes.clear(); genie._locks.clear()
         ingest.load()
 
         def dependency():
@@ -243,6 +243,47 @@ def test_selected_dish_and_affirmative_complete_pending_add(setup):
         {"role": "user", "content": "D0005 or D0001"},
         {"role": "assistant", "content": "Would you like to add one?"},
     ]) is None
+
+
+def test_pending_add_matches_only_unique_recent_tool_dish_names(setup):
+    factory, client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    rounds = []
+    for reply in ("Medu Vada (D2124) or Masala Dosa (D2101).",
+                  "Medu Vada (D2124) or Masala Dosa (D2101).",
+                  "Medu Vada (D2124) or Medu Vada (D2104)."):
+        rounds.extend([[tool("get_menu", {"restaurant_id": "R085"})], [answer(reply)]])
+    calls = scripted(monkeypatch, rounds)
+
+    for selection in ("Medu Vada", "mEDU VAD"):
+        uid, raw, profile = account(factory, budget=500)
+        run_chat(uid, profile, raw, "Recommend a vegetarian snack")
+        assert {dish["id"] for dish in genie._recent_dishes[uid]} == {"D2124", "D2101"}
+        clarification = run_chat(uid, profile, raw, "Add one of the recommended dishes")
+        assert any(e["type"] == "text" and "Which dish ID" in e["text"] for e in clarification)
+        added = run_chat(uid, profile, raw, selection)
+        assert [(e["name"], e["arguments"]) for e in added if e["type"] == "tool"] == [
+            ("add_to_cart", {"dish_id": "D2124", "quantity": 1})]
+        assert client.get("/api/cart", headers={"Authorization": "Bearer " + raw}).json()["total"] == 272
+
+    uid, raw, profile = account(factory, budget=500)
+    run_chat(uid, profile, raw, "Recommend a vegetarian snack")
+    run_chat(uid, profile, raw, "Add one of the recommended dishes")
+    ambiguous = run_chat(uid, profile, raw, "Medu Vada")
+    assert any(e["type"] == "text" and "couldn't uniquely match" in e["text"] for e in ambiguous)
+    assert not any(e["type"] == "tool" for e in ambiguous)
+    assert client.get("/api/cart", headers={"Authorization": "Bearer " + raw}).json()["items"] == []
+    after_clarification = run_chat(uid, profile, raw, "D2124")
+    assert [(e["name"], e["arguments"]) for e in after_clarification if e["type"] == "tool"] == [
+        ("add_to_cart", {"dish_id": "D2124", "quantity": 1})]
+    assert len(calls) == 6
+
+    other_id, other_raw, other_profile = account(factory, budget=500)
+    genie._history[other_id] = [{"role": "user", "content": "Add one of the recommended dishes"},
+                                {"role": "assistant", "content": "Which dish ID would you like me to add?"}]
+    untrusted = run_chat(other_id, other_profile, other_raw, "Medu Vada")
+    assert not any(e["type"] == "tool" for e in untrusted)
+    assert client.get("/api/cart", headers={"Authorization": "Bearer " + other_raw}).json()["items"] == []
 
 
 def test_direct_cart_edits_budget_and_checkout_intent(setup):
