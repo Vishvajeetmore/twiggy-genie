@@ -21,13 +21,22 @@ def test_model_receives_compact_search_and_real_menu_data():
     menu = genie.model_tool_result("get_menu", {"restaurant_id": "R001", "is_open": True,
                                                  "dishes": [{"id": "D0001", "name": "Idli", "price": 120,
                                                              "veg_type": "veg", "allergens": [], "spice_level": 1,
-                                                             "prep_minutes": 15, "rating": 4.5,
+                                                             "prep_minutes": 15, "eta_minutes": 32, "rating": 4.5,
                                                              "unused": "large text"}]})
     assert menu["dishes"][0]["id"] == "D0001" and "unused" not in menu["dishes"][0]
+    assert menu["dishes"][0]["eta_minutes"] == 32 and menu["dishes"][0]["prep_minutes"] == 15
     assert "3 to 5 options" in genie.system_prompt({})
     assert "call get_menu" in genie.system_prompt({})
     assert genie.wants_dishes("Recommend vegetarian dishes")
     assert not genie.wants_dishes("Are restaurants open now?")
+
+
+def test_automatic_menu_limits_use_total_eta_and_requested_price():
+    dishes = [{"id": "D0001", "price": 100, "prep_minutes": 10, "eta_minutes": 45},
+              {"id": "D0002", "price": 150, "prep_minutes": 20, "eta_minutes": 25},
+              {"id": "D0003", "price": 350, "prep_minutes": 5, "eta_minutes": 10},
+              {"id": "D0004", "price": 200, "prep_minutes": 15, "eta_minutes": 30}]
+    assert [dish["id"] for dish in genie.limited_menu(dishes, 300, 30)] == ["D0002", "D0004"]
 
 
 def test_short_provider_rate_limit_retries_once(monkeypatch):

@@ -181,10 +181,18 @@ def model_tool_result(name: str, result: dict, dish_request: bool = False) -> di
                 "availability": [{key: row[key] for key in ("id", "name", "is_open", "open_hours") if key in row} for row in visible],
                 "options": [{key: row[key] for key in fields if key in row} for row in rows[:2 if dish_request else 5]]}
     if name == "get_menu" and isinstance(result.get("dishes"), list):
-        fields = ("id", "name", "price", "veg_type", "allergens", "spice_level", "prep_minutes", "rating")
+        fields = ("id", "name", "price", "veg_type", "allergens", "spice_level", "prep_minutes", "eta_minutes", "rating")
         return {"restaurant_id": result.get("restaurant_id"), "is_open": result.get("is_open"),
                 "dishes": [{key: dish[key] for key in fields if key in dish} for dish in result["dishes"]]}
     return result
+
+
+def limited_menu(dishes: list[dict], max_price: int | None, max_eta: int | None) -> list[dict]:
+    """Use the complete delivery ETA, not preparation time, for recommendations."""
+    return sorted((dish for dish in dishes
+                   if (max_price is None or dish.get("price", float("inf")) <= max_price)
+                   and (max_eta is None or dish.get("eta_minutes", float("inf")) <= max_eta)),
+                  key=lambda dish: dish["price"])[:5]
 
 
 async def provider_stream(messages: list[dict], tools: list[dict]) -> AsyncIterator[dict]:
@@ -247,6 +255,18 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
             remember(user_id, message, answer)
             yield event("done")
             return
+        recommended_id = None
+        if (re.search(r"\b(?:add|put|include)\s+(?:one|any)\s+of\b", message, re.I)
+                and not re.search(r"\bD\d{4}\b", message, re.I)):
+            previous = history[-1]["content"] if history and history[-1]["role"] == "assistant" else ""
+            ids = {dish_id.upper() for dish_id in re.findall(r"\bD\d{4}\b", previous, re.I)}
+            if len(ids) != 1:
+                answer = "Which dish ID would you like me to add?"
+                yield event("text", text=answer)
+                remember(user_id, message, answer)
+                yield event("done")
+                return
+            recommended_id = next(iter(ids))
         messages = [{"role": "system", "content": system_prompt(profile)}, *history, {"role": "user", "content": message}]
         final_text = ""
         try:
@@ -254,7 +274,7 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                 async with streamable_http_client(internal_mcp_url(), http_client=http) as (read, write, _):
                     async with ClientSession(read, write) as client:
                         await client.initialize()
-                        selected = dish_to_add(message, history)
+                        selected = recommended_id or dish_to_add(message, history)
                         if selected:
                             cart = await safe_call(client, "view_cart", {})
                             if "error" in cart:
@@ -328,6 +348,7 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                         specs = [tool_spec(tool) for tool in discovered.tools if tool.name in ALLOWED_TOOLS]
                         search_rows: list[dict] = []
                         search_max_price = profile.get("budget")
+                        search_max_eta = None
                         menu_attempted = False
                         attempted_mutations: set[tuple[str, str]] = set()
                         for _round in range(MAX_ROUNDS):
@@ -381,7 +402,9 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                                     result = await safe_call(client, name, args)
                                     if name == "search_restaurants" and result.get("result"):
                                         search_rows = result["result"]
-                                        search_max_price = args.get("max_price") or profile.get("budget")
+                                        prices = [value for value in (args.get("max_price"), profile.get("budget")) if value is not None]
+                                        search_max_price = min(prices) if prices else None
+                                        search_max_eta = args.get("max_eta")
                                     if name == "get_menu":
                                         menu_attempted = True
                                 yield event("tool_result", name=name, result=result)
@@ -410,8 +433,7 @@ async def stream_chat(user_id: int, profile: dict, bearer: str, message: str):
                                     yield event("tool_result", name="get_menu", result=result)
                                     compact = model_tool_result("get_menu", result)
                                     if "dishes" in compact:
-                                        eligible = [dish for dish in compact["dishes"] if search_max_price is None or dish["price"] <= search_max_price]
-                                        compact["dishes"] = sorted(eligible, key=lambda dish: dish["price"])[:5]
+                                        compact["dishes"] = limited_menu(compact["dishes"], search_max_price, search_max_eta)
                                     auto_calls.append({"id": call_id, "type": "function", "function": {"name": "get_menu", "arguments": json.dumps(args)}})
                                     auto_results.append({"role": "tool", "tool_call_id": call_id, "name": "get_menu",
                                                          "content": json.dumps(compact, ensure_ascii=False, separators=(",", ":"))})

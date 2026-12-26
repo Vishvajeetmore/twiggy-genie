@@ -159,6 +159,22 @@ def test_mocked_natural_language_order_and_consent(setup):
     assert placed.json()["total"] == 343
 
 
+def test_automatic_menu_sent_to_model_respects_price_and_total_eta(setup):
+    factory, _client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    calls = scripted(monkeypatch, [[tool("search_restaurants", {"city": "Bengaluru", "max_price": 300, "max_eta": 60})],
+                                   [answer("Here are eligible dishes.")]])
+    uid, raw, profile = account(factory)
+    events = run_chat(uid, profile, raw, "Recommend vegetarian dishes under 300 within 60 minutes")
+    full_menus = [e["result"]["dishes"] for e in events if e["type"] == "tool_result" and e["name"] == "get_menu"]
+    assert full_menus and any(dish["price"] > 300 or dish["eta_minutes"] > 60 for menu in full_menus for dish in menu)
+    compact_menus = [json.loads(entry["content"])["dishes"] for entry in calls[1][0]
+                     if entry.get("role") == "tool" and entry.get("name") == "get_menu"]
+    assert compact_menus and any(compact_menus)
+    assert all(dish["price"] <= 300 and dish["eta_minutes"] <= 60 and "prep_minutes" in dish
+               for menu in compact_menus for dish in menu)
+
+
 def test_mocked_multiturn_edit_and_stale_preview(setup):
     factory, client, monkeypatch = setup
     fake_mcp(monkeypatch, factory)
@@ -183,18 +199,29 @@ def test_mocked_multiturn_edit_and_stale_preview(setup):
 def test_selected_dish_and_affirmative_complete_pending_add(setup):
     factory, client, monkeypatch = setup
     fake_mcp(monkeypatch, factory)
-    calls = scripted(monkeypatch, [[answer("Which dish?")]])
+    calls = scripted(monkeypatch, [])
     uid, raw, profile = account(factory, budget=500)
+    genie._history[uid] = [{"role": "user", "content": "Recommend eligible dishes"},
+                          {"role": "assistant", "content": "You could choose D0001 or D0005."}]
     first = run_chat(uid, profile, raw, "Add one of the recommended eligible dishes to my cart.")
-    assert any(e["type"] == "text" and e["text"] == "Which dish?" for e in first)
+    assert any(e["type"] == "text" and "Which dish ID" in e["text"] for e in first)
+    assert not any(e["type"] == "tool" for e in first)
     selected = run_chat(uid, profile, raw, "D0005")
     assert [(e["name"], e["arguments"]) for e in selected if e["type"] == "tool"] == [
         ("add_to_cart", {"dish_id": "D0005", "quantity": 1})]
     assert not any(e["type"] == "preview" for e in selected)
-    assert len(calls) == 1  # No second model confirmation round.
+    assert len(calls) == 0  # Neither clarification nor selection needs a model round.
     headers = {"Authorization": "Bearer " + raw}
     assert client.get("/api/cart", headers=headers).json()["items"][0]["quantity"] == 1
     assert client.get("/api/cart", headers=headers).json()["total"] == 286
+
+    one_id, one_raw, one_profile = account(factory, budget=500)
+    genie._history[one_id] = [{"role": "user", "content": "Recommend a dish"},
+                              {"role": "assistant", "content": "D0005 is the eligible choice."}]
+    unambiguous = run_chat(one_id, one_profile, one_raw, "Add one of the recommended eligible dishes to my cart.")
+    assert [(e["name"], e["arguments"]) for e in unambiguous if e["type"] == "tool"] == [
+        ("add_to_cart", {"dish_id": "D0005", "quantity": 1})]
+    assert client.get("/api/cart", headers={"Authorization": "Bearer " + one_raw}).json()["total"] == 286
 
     other_id, other_raw, other_profile = account(factory, budget=500)
     genie._history[other_id] = [
@@ -209,7 +236,7 @@ def test_selected_dish_and_affirmative_complete_pending_add(setup):
     assert [(e["name"], e["arguments"]) for e in affirmative if e["type"] == "tool"] == [
         ("add_to_cart", {"dish_id": "D0005", "quantity": 1})]
     assert client.get("/api/cart", headers={"Authorization": "Bearer " + other_raw}).json()["total"] == 286
-    assert len(calls) == 1
+    assert len(calls) == 0
     assert genie.dish_to_add("yes", [
         {"role": "user", "content": "Add a dish"},
         {"role": "assistant", "content": "Which dish?"},

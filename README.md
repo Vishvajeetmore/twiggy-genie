@@ -32,6 +32,8 @@ Download the official dataset with `.\.venv\Scripts\python -m scripts.download_d
 
 Implemented: health endpoint, relational schema and migrations, dataset loader, authentication, profiles, restaurant search, menus, carts, simulated orders, 11 authenticated MCP tools, a bounded Genie tool loop and a responsive website. The original 40-case live evaluation scored **31/40 (77.5%) under a mechanical proxy rubric**, with nine recorded failures; see the [results](reports/evaluation-t006a.md) and [failure review](reports/evaluation-t006b.md). This is not a competition judge score.
 
+The original evaluation mechanically detected **0 constraint violations**, with **1.40 average tool calls**, **2.98 s average chat latency**, and **5.64 s P95 latency**. Actual API cost was unavailable because billing data was not provided; the application used a free tier with no paid service configured. The mechanical checks did not catch every unsafe suggestion: the [failure review](reports/evaluation-t006b.md) records advice that wrongly suggested relaxing restrictions. These figures do not change the original score.
+
 Genie streams text, tool activity, cart state and a server-created preview through `POST /api/genie/chat`. The LLM can search and edit carts through MCP; it cannot call preview or placement. The server sends the preview only to the website. The Confirm button calls `POST /api/genie/confirm` with an explicit approval field and the confirmation ID. The commerce service still checks the user, cart version, expiry, availability and budget. Orders above ₹2,000 require an additional checkbox. Conversational history is kept per user in memory for the current server process and is lost on restart.
 
 Run `.\.venv\Scripts\python -m pytest -q backend/tests` for backend tests and `.\.venv\Scripts\python -m scripts.browser_smoke` for the real desktop and mobile Edge workflow. The browser workflow creates and removes a disposable PostgreSQL schema and requires Microsoft Edge and `npm install` in `frontend/`.
@@ -39,6 +41,17 @@ Run `.\.venv\Scripts\python -m pytest -q backend/tests` for backend tests and `.
 ## REST API
 
 All `/api` routes except signup, login and eval token require `Authorization: Bearer <token>`. Tokens expire after 24 hours; logout revokes the presented token. Signup accepts email, password (12–256 characters), city, diet, allergens, optional address and budget. Eval tokens accept exactly `diet`, `allergens`, `city`, `budget` and return only `token`.
+
+Create a fresh isolated evaluation user with:
+
+```http
+POST /api/eval/token
+Content-Type: application/json
+
+{"diet":"veg","allergens":["peanuts"],"city":"Pune","budget":500}
+```
+
+The response is `{ "token": "<opaque bearer token>" }`. Send that token as `Authorization: Bearer <token>` to `/mcp`; do not put it in a prompt or repository file.
 
 | Method and path | Purpose |
 |---|---|
