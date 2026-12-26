@@ -180,6 +180,87 @@ def test_mocked_multiturn_edit_and_stale_preview(setup):
     assert len(genie.history_for(uid)) == 8
 
 
+def test_selected_dish_and_affirmative_complete_pending_add(setup):
+    factory, client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    calls = scripted(monkeypatch, [[answer("Which dish?")]])
+    uid, raw, profile = account(factory, budget=500)
+    first = run_chat(uid, profile, raw, "Add one of the recommended eligible dishes to my cart.")
+    assert any(e["type"] == "text" and e["text"] == "Which dish?" for e in first)
+    selected = run_chat(uid, profile, raw, "D0005")
+    assert [(e["name"], e["arguments"]) for e in selected if e["type"] == "tool"] == [
+        ("add_to_cart", {"dish_id": "D0005", "quantity": 1})]
+    assert not any(e["type"] == "preview" for e in selected)
+    assert len(calls) == 1  # No second model confirmation round.
+    headers = {"Authorization": "Bearer " + raw}
+    assert client.get("/api/cart", headers=headers).json()["items"][0]["quantity"] == 1
+    assert client.get("/api/cart", headers=headers).json()["total"] == 286
+
+    other_id, other_raw, other_profile = account(factory, budget=500)
+    genie._history[other_id] = [
+        {"role": "user", "content": "Add one of the recommended eligible dishes to my cart."},
+        {"role": "assistant", "content": "Which dish?"},
+        {"role": "user", "content": "D0005"},
+        {"role": "assistant", "content": "Would you like to add Idli Sambar?"},
+        {"role": "user", "content": "yes"},
+        {"role": "assistant", "content": "Would you like to add 1 Idli Sambar?"},
+    ]
+    affirmative = run_chat(other_id, other_profile, other_raw, "yes")
+    assert [(e["name"], e["arguments"]) for e in affirmative if e["type"] == "tool"] == [
+        ("add_to_cart", {"dish_id": "D0005", "quantity": 1})]
+    assert client.get("/api/cart", headers={"Authorization": "Bearer " + other_raw}).json()["total"] == 286
+    assert len(calls) == 1
+    assert genie.dish_to_add("yes", [
+        {"role": "user", "content": "Add a dish"},
+        {"role": "assistant", "content": "Which dish?"},
+        {"role": "user", "content": "D0005 or D0001"},
+        {"role": "assistant", "content": "Would you like to add one?"},
+    ]) is None
+
+
+def test_direct_cart_edits_budget_and_checkout_intent(setup):
+    factory, client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    scripted(monkeypatch, [[tool("update_cart_quantity", {"dish_id": "D0005", "quantity": 2})], [answer("Two exceed your budget.")],
+                           [tool("remove_from_cart", {"dish_id": "D0005"})], [answer("Removed it.")]])
+    uid, raw, profile = account(factory, budget=500)
+    headers = {"Authorization": "Bearer " + raw}
+    added = run_chat(uid, profile, raw, "Add dish D0005")
+    assert next(e["cart"]["total"] for e in added if e["type"] == "cart") == 286
+    checkout = run_chat(uid, profile, raw, "I want to place my order")
+    assert any(e["type"] == "preview" for e in checkout)
+    assert any(e["type"] == "text" and "Review your cart" in e["text"] for e in checkout)
+    assert client.get("/api/orders/latest", headers=headers).json() is None
+    increased = run_chat(uid, profile, raw, "Make it two")
+    assert any(e["type"] == "tool_result" and "Budget exceeded" in e["result"].get("error", "") for e in increased)
+    assert client.get("/api/cart", headers=headers).json()["total"] == 286
+    removed = run_chat(uid, profile, raw, "Remove it")
+    assert next(e["cart"]["items"] for e in removed if e["type"] == "cart") == []
+
+
+def test_repeated_model_mutation_then_rate_limit_keeps_one_item_and_no_empty_history(setup):
+    factory, client, monkeypatch = setup
+    fake_mcp(monkeypatch, factory)
+    calls = 0
+
+    async def provider(_messages, _specs):
+        nonlocal calls
+        calls += 1
+        if calls <= 2:
+            yield tool("add_to_cart", {"dish_id": "D0005", "quantity": 1})
+        else:
+            raise RuntimeError("Groq rate limit reached. Please try again shortly.")
+
+    monkeypatch.setattr(genie, "provider_stream", provider)
+    uid, raw, profile = account(factory, budget=500)
+    events = run_chat(uid, profile, raw, "Add a serving of D0005")
+    assert events[-1]["type"] == "error" and calls == 3
+    assert [e["name"] for e in events if e["type"] == "tool"] == ["add_to_cart"]
+    assert any(e["type"] == "cart" and e["cart"]["total"] == 286 for e in events)
+    assert client.get("/api/cart", headers={"Authorization": "Bearer " + raw}).json()["total"] == 286
+    assert genie.history_for(uid) == []  # Failed provider rounds are not saved as blank assistant turns.
+
+
 def test_mocked_clarification_guardrails_and_isolation(setup):
     factory, _client, monkeypatch = setup
     fake_mcp(monkeypatch, factory)
